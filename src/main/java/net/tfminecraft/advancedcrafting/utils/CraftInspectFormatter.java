@@ -15,6 +15,8 @@ import net.tfminecraft.advancedcrafting.objects.crafting.CraftingRecipe;
 import net.tfminecraft.advancedcrafting.objects.data.CraftInput;
 import net.tfminecraft.advancedcrafting.objects.data.CraftProvenance;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public final class CraftInspectFormatter {
 	private CraftInspectFormatter() {
@@ -28,42 +30,38 @@ public final class CraftInspectFormatter {
 	public static void send(CommandSender sender, ItemStack item) {
 		CraftStack cs = new CraftStack(item);
 		if (!cs.isCrafted()) {
-			sender.sendMessage("§cHold a crafted AdvancedCrafting item.");
+			Texts.send(sender, "staff.hold-a-crafted-item");
 			return;
 		}
 		CraftProvenance provenance = cs.getProvenance();
 
-		sender.sendMessage("§e--- Craft inspect ---");
+		Texts.send(sender, "inspect.header");
 		String recipeId = provenance.getRecipeId();
 		CraftingRecipe recipe = RecipeLoader.getByString(recipeId);
 		if (recipe != null) {
-			sender.sendMessage("§7Recipe: §f" + recipeId + " §7(" + recipe.getCleanedName() + ")");
+			Texts.send(sender, "inspect.recipe", Arg.text("id", recipeId), Texts.name("recipe", recipe.getCleanedName()));
 		} else {
-			sender.sendMessage("§7Recipe: §f" + recipeId + " §c(unknown)");
+			Texts.send(sender, "inspect.recipe-unknown", Arg.text("id", recipeId));
 		}
-		sender.sendMessage("§7Quality: §f" + provenance.getQualityId());
+		Texts.send(sender, "inspect.quality", Arg.text("quality", provenance.getQualityId()));
 
 		for (CraftInput input : provenance.getInputs()) {
-			sender.sendMessage(formatInput(input));
+			sendInput(sender, input);
 		}
 
 		List<CraftInput> outdated = cs.getOutdatedInputs();
 		if (outdated.isEmpty()) {
-			sender.sendMessage("§7Outdated: §aNo");
+			Texts.send(sender, "inspect.current");
 		} else {
-			sender.sendMessage("§7Outdated: §cYes §7(" + outdated.size() + " input(s))");
+			Texts.send(sender, "inspect.outdated", Arg.text("count", outdated.size()));
 		}
 	}
 
-	private static String formatInput(CraftInput input) {
+	private static void sendInput(CommandSender sender, CraftInput input) {
 		int liveRevision = getLiveRevision(input.getKind(), input.getId());
-		String line = "§7- §f" + input.getKind() + "." + input.getId()
-				+ " §7x" + input.getAmount()
-				+ " §7rev " + input.getRevision();
-		if (liveRevision > input.getRevision()) {
-			line += " §c(live " + liveRevision + ")";
-		}
-		return line;
+		Texts.send(sender, liveRevision > input.getRevision() ? "inspect.input-outdated" : "inspect.input",
+				Arg.text("input", input.getKind() + "." + input.getId()), Arg.text("amount", input.getAmount()),
+				Arg.text("revision", input.getRevision()), Arg.text("live", liveRevision));
 	}
 
 	private static int getLiveRevision(String kind, String id) {

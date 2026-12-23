@@ -9,6 +9,7 @@ import net.tfminecraft.advancedcrafting.managers.*;
 import net.tfminecraft.advancedcrafting.objects.alloys.*;
 import net.tfminecraft.advancedcrafting.objects.data.*;
 import net.tfminecraft.advancedcrafting.utils.*;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import org.bukkit.*;
 import org.bukkit.command.*;
 import org.bukkit.inventory.ItemStack;
@@ -31,8 +32,9 @@ class CommandCoverageTest extends CoverageSupport {
     var manager = new CommandManager();
     var p = server.addPlayer();
     var console = mock(CommandSender.class);
-    assertFalse(run(manager, p));
-    assertFalse(run(manager, p, "unknown"));
+    assertTrue(run(manager, p));
+    assertTrue(run(manager, p, "unknown"));
+    assertEquals(List.of("Usage: /ac <command>", "Usage: /ac <command>"), rest(p));
     assertFalse(manager.onCommand(console, cmd("other"), "x", new String[] {"name", "x"}));
     assertFalse(manager.onCommand(p, cmd("other"), "x", new String[] {"name", "x"}));
     for (String[] args :
@@ -49,7 +51,7 @@ class CommandCoverageTest extends CoverageSupport {
     assertTrue(run(manager, p, "reload"));
     verify(plugin).reloadMessage(p);
     assertTrue(run(manager, console, "reload"));
-    verify(plugin).reload();
+    verify(plugin).reloadMessage(console);
     assertTrue(run(manager, console, "refresh"));
     assertTrue(run(manager, p, "refresh"));
     assertTrue(run(manager, console, "inspect"));
@@ -75,8 +77,8 @@ class CommandCoverageTest extends CoverageSupport {
       verify(crafting).setAdminCraftPending(p, 0);
       verify(crafting).setAdminCraftPending(p, 50);
       verify(crafting).setAdminCraftPending(p, 100);
-      assertFalse(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {}));
-      assertFalse(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {"other"}));
+      assertTrue(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {}));
+      assertTrue(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {"other"}));
       assertTrue(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {"name"}));
       assertTrue(manager.onCommand(p, cmd("alloy"), "alloy", new String[] {"name", "steel"}));
       verify(alloys).nameAlloy(p, "steel");
@@ -87,7 +89,11 @@ class CommandCoverageTest extends CoverageSupport {
             new String[] {"alloy", "other", "x"},
             new String[] {"sync", "other"},
             new String[] {"craft"},
-            new String[] {"give"})) assertFalse(run(manager, p, args));
+            new String[] {"give"})) {
+      sent.clear();
+      assertTrue(run(manager, p, args));
+      sent.assertSent(p, MessageType.USAGE, "Usage: /ac <command>");
+    }
   }
 
   @Test
@@ -106,12 +112,12 @@ class CommandCoverageTest extends CoverageSupport {
           .when(() -> CraftStatRefresher.refresh(any(ItemStack.class), eq(true)))
           .thenReturn(CraftStatRefresher.RefreshResult.failed("unknown"));
       assertTrue(run(manager, p, "refresh"));
-      assertTrue(p.nextMessage().contains("Refresh failed"));
+      assertTrue(next(p).contains("Refresh failed"));
       refresh
           .when(() -> CraftStatRefresher.refresh(any(ItemStack.class), eq(true)))
           .thenReturn(CraftStatRefresher.RefreshResult.unchanged());
       run(manager, p, "refresh");
-      assertTrue(p.nextMessage().contains("No changes"));
+      assertTrue(next(p).contains("No changes"));
       var updated = new ItemStack(Material.DIAMOND_SWORD);
       refresh
           .when(() -> CraftStatRefresher.refresh(any(ItemStack.class), eq(true)))

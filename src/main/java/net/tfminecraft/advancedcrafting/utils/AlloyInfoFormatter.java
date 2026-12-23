@@ -18,6 +18,8 @@ import net.tfminecraft.advancedcrafting.managers.AlloyManager;
 import net.tfminecraft.advancedcrafting.objects.alloys.Alloy;
 import net.tfminecraft.advancedcrafting.objects.crafting.CraftingRecipe;
 import net.tfminecraft.advancedcrafting.objects.data.AlloyRecipe;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public final class AlloyInfoFormatter {
 	private static final int RECIPE_LIST_CAP = 20;
@@ -33,45 +35,45 @@ public final class AlloyInfoFormatter {
 			alloy = db.loadAlloy(alloyId);
 		}
 		if (alloy == null) {
-			sender.sendMessage("§cUnknown alloy: §f" + alloyId);
+			Texts.send(sender, "staff.unknown-alloy", Arg.text("alloy", alloyId));
 			return;
 		}
 
-		sender.sendMessage("§e--- Alloy info: §f" + alloy.getId() + " §e---");
-		sender.sendMessage("§7Name: §f" + alloy.getName());
-		sender.sendMessage("§7Type: §f" + alloy.getData().getType().getName()
-				+ " §7(" + alloy.getData().getType().getId() + ")");
-		sender.sendMessage("§7Stats: §f" + alloy.getData().getStatData().getModifiers().size()
-				+ " §7| Hits: §f" + alloy.getData().getHits().size());
+		Texts.send(sender, "info.header", Arg.text("id", alloy.getId()));
+		Texts.send(sender, "info.name", Texts.name("alloy", alloy.getName()));
+		Texts.send(sender, "info.kind", Texts.name("material", alloy.getData().getType().getName()),
+				Arg.text("id", alloy.getData().getType().getId()));
+		Texts.send(sender, "info.size", Arg.text("stats", alloy.getData().getStatData().getModifiers().size()),
+				Arg.text("hits", alloy.getData().getHits().size()));
 
 		AlloyRecipe recipe = alloy.getData().getRecipe();
 		if (recipe == null) {
 			recipe = loadRecipeFromJson(alloyId);
 		}
 		if (recipe == null) {
-			sender.sendMessage("§cForge recipe: not set in JSON");
+			Texts.send(sender, "info.no-recipe");
 		} else {
-			sender.sendMessage("§7Forge: §f" + recipe.getBaseId()
-					+ " §7+ catalysts §f" + String.join(", ", recipe.getCatalystIds()));
+			Texts.send(sender, "info.recipe", Arg.text("base", recipe.getBaseId()),
+					Arg.text("catalysts", String.join(", ", recipe.getCatalystIds())));
 			String dbResult = AdvancedCrafting.getAlloyRecipeStore().getResultByCombo(recipe.comboKey());
 			if (dbResult == null) {
-				sender.sendMessage("§cDB: no row for combo §f" + recipe.comboKey());
+				Texts.send(sender, "info.row-missing", Arg.text("combo", recipe.comboKey()));
 			} else if (!dbResult.equalsIgnoreCase(alloyId)) {
-				sender.sendMessage("§cDB mismatch: combo maps to §f" + dbResult + "§c, expected §f" + alloyId);
+				Texts.send(sender, "info.row-differs", Arg.text("found", dbResult), Arg.text("expected", alloyId));
 			} else {
-				sender.sendMessage("§aDB: combo §f" + recipe.comboKey() + " §a→ this alloy");
+				Texts.send(sender, "info.row-matches", Arg.text("combo", recipe.comboKey()));
 			}
 		}
 
 		List<String> craftingRecipes = findCraftingRecipes(alloy.getData().getType().getId());
-		sender.sendMessage("§7Crafting recipes using §f" + alloy.getData().getType().getId()
-				+ " §7bucket: §f" + craftingRecipes.size());
+		Texts.send(sender, "info.used-in", Arg.text("material", alloy.getData().getType().getId()),
+				Arg.text("count", craftingRecipes.size()));
 		int shown = Math.min(craftingRecipes.size(), RECIPE_LIST_CAP);
 		for (int i = 0; i < shown; i++) {
-			sender.sendMessage("§7  - §f" + craftingRecipes.get(i));
+			Texts.send(sender, "info.used-in-recipe", Arg.text("recipe", craftingRecipes.get(i)));
 		}
 		if (craftingRecipes.size() > RECIPE_LIST_CAP) {
-			sender.sendMessage("§7  ... and §f" + (craftingRecipes.size() - RECIPE_LIST_CAP) + " §7more");
+			Texts.send(sender, "info.used-in-more", Arg.text("count", craftingRecipes.size() - RECIPE_LIST_CAP));
 		}
 	}
 

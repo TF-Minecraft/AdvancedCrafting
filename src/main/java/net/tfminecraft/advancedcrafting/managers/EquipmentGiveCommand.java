@@ -19,6 +19,8 @@ import net.tfminecraft.advancedcrafting.loaders.RecipeLoader;
 import net.tfminecraft.advancedcrafting.objects.crafting.CraftingRecipe;
 import net.tfminecraft.advancedcrafting.objects.crafting.CraftingStation;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /** Staff grants use the normal equipment builder, without crafting rewards or station state. */
 final class EquipmentGiveCommand {
@@ -28,24 +30,24 @@ final class EquipmentGiveCommand {
 
     boolean execute(CommandSender sender, String[] args) {
         if (!hasPermission(sender)) {
-            sender.sendMessage("§cNo permission.");
+            Texts.send(sender, "command.no-permission");
             return true;
         }
         if (args.length < 4 || args.length > 7) {
-            sender.sendMessage("§cUsage: /ac give equipment <recipe> <ingredient.id|alloy.id> [player] [quality 0-100] [filler tier]");
+            Texts.send(sender, "equipment.usage");
             return true;
         }
         Player target;
         if (args.length >= 5) {
             target = Bukkit.getPlayerExact(args[4]);
             if (target == null) {
-                sender.sendMessage("§cPlayer not found: §f" + args[4]);
+                Texts.send(sender, "staff.unknown-player", Arg.text("player", args[4]));
                 return true;
             }
         } else if (sender instanceof Player player) {
             target = player;
         } else {
-            sender.sendMessage("§cSpecify an online player from console.");
+            Texts.send(sender, "staff.player-needed");
             return true;
         }
         double quality = 100;
@@ -53,11 +55,11 @@ final class EquipmentGiveCommand {
             try {
                 quality = Double.parseDouble(args[5]);
             } catch (NumberFormatException ex) {
-                sender.sendMessage("§cQuality must be a finite number from 0 to 100.");
+                Texts.send(sender, "equipment.bad-quality");
                 return true;
             }
             if (!Double.isFinite(quality) || quality < 0 || quality > 100) {
-                sender.sendMessage("§cQuality must be a finite number from 0 to 100.");
+                Texts.send(sender, "equipment.bad-quality");
                 return true;
             }
         }
@@ -69,18 +71,18 @@ final class EquipmentGiveCommand {
                 fillerTier = 0;
             }
             if (fillerTier < 1) {
-                sender.sendMessage("§cFiller tier must be a whole number of 1 or more.");
+                Texts.send(sender, "equipment.bad-tier");
                 return true;
             }
         }
         CraftingRecipe recipe = RecipeLoader.getByString(args[2].toLowerCase(Locale.ROOT));
         if (recipe == null) {
-            sender.sendMessage("§cUnknown recipe: §f" + args[2]);
+            Texts.send(sender, "equipment.unknown-recipe", Arg.text("recipe", args[2]));
             return true;
         }
         String material = args[3].toLowerCase(Locale.ROOT);
         if (!materialsFor(recipe).contains(material)) {
-            sender.sendMessage("§cUnknown or incompatible base material/alloy: §f" + args[3]);
+            Texts.send(sender, "equipment.unknown-material", Arg.text("material", args[3]));
             return true;
         }
         HashMap<String, Integer> inputs = new HashMap<>();
@@ -89,7 +91,7 @@ final class EquipmentGiveCommand {
             if (!entry.getKey().equalsIgnoreCase(recipe.getMainType())) {
                 Ingredient filler = filler(entry.getKey(), fillerTier);
                 if (filler == null) {
-                    sender.sendMessage("§cNo configured ingredient for required type: §f" + entry.getKey());
+                    Texts.send(sender, "equipment.no-filler", Arg.text("material", entry.getKey()));
                     return true;
                 }
                 key = "ingredient." + filler.getId();
@@ -104,10 +106,11 @@ final class EquipmentGiveCommand {
             }
         } catch (RuntimeException ex) {
             AdvancedCrafting.plugin.getLogger().log(Level.SEVERE, "Failed to give equipment for recipe " + recipe.getId(), ex);
-            sender.sendMessage("§cEquipment could not be built. Check the server log and recipe/template configuration.");
+            Texts.send(sender, "equipment.not-built");
             return true;
         }
-        sender.sendMessage("§aGave §f" + recipe.getId() + "§a using §f" + material + "§a to §f" + target.getName() + "§a.");
+        Texts.send(sender, "equipment.given", Arg.text("recipe", recipe.getId()), Arg.text("material", material),
+                Arg.text("player", target.getName()));
         return true;
     }
 

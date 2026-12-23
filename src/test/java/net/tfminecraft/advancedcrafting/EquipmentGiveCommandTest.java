@@ -50,7 +50,7 @@ class EquipmentGiveCommandTest extends CoverageSupport {
         assertEquals("staff.equipment", Cache.giveEquipmentPermission);
         var staff = mock(CommandSender.class);
         assertTrue(run(staff));
-        verify(staff).sendMessage(contains("No permission"));
+        assertEquals("No permission.", next(staff));
         assertEquals(List.of(), complete(staff, "give", "equipment", ""));
         assertEquals(List.of(), complete(staff, "give", ""));
         when(staff.hasPermission("staff.equipment")).thenReturn(true);
@@ -61,9 +61,9 @@ class EquipmentGiveCommandTest extends CoverageSupport {
         assertEquals(List.of(), complete(staff, "other", ""));
         assertEquals(List.of("equipment"), complete(staff, "give", ""));
         assertTrue(run(staff));
-        verify(staff).sendMessage(contains("Usage"));
+        assertTrue(next(staff).startsWith("Usage: /ac give equipment <recipe>"));
         assertTrue(commands.onCommand(staff, command(), "ac", new String[] {"reload"}));
-        verify(staff, times(2)).sendMessage(contains("No permission"));
+        assertEquals("No permission.", next(staff));
         Files.writeString(config, "give-equipment-permission: ' '");
         new ConfigLoader().load(config.toFile());
         assertEquals(AdminPermissions.PERMISSION, Cache.giveEquipmentPermission);
@@ -79,30 +79,30 @@ class EquipmentGiveCommandTest extends CoverageSupport {
         var console = mock(CommandSender.class);
         when(console.hasPermission(AdminPermissions.PERMISSION)).thenReturn(true);
         run(console, "sword", "ingredient.iron");
-        verify(console).sendMessage(contains("Specify an online player"));
+        assertTrue(next(console).contains("Specify an online player"));
         run(p, "sword", "ingredient.iron", "missing");
-        assertTrue(p.nextMessage().contains("Player not found"));
+        assertTrue(next(p).contains("Player not found"));
         for (String quality : List.of("bad", "NaN", "Infinity", "-Infinity", "-1", "101")) {
             run(p, "sword", "ingredient.iron", "Staff", quality);
-            assertTrue(p.nextMessage().contains("Quality must"));
+            assertTrue(next(p).contains("Quality must"));
         }
         run(p, "sword", "ingredient.iron");
-        assertTrue(p.nextMessage().contains("Unknown recipe"));
+        assertTrue(next(p).contains("Unknown recipe"));
         var r = recipe("recipe: ['metal.4', 'leather.2']");
         RecipeLoader.map.put("sword", r);
         ingredient("iron", "");
         for (String id : List.of("iron", "ingredient.missing", "alloy.missing")) {
             run(p, "sword", id);
-            assertTrue(p.nextMessage().contains("incompatible"));
+            assertTrue(next(p).contains("incompatible"));
         }
         run(p, "sword", "ingredient.iron");
-        assertTrue(p.nextMessage().contains("No configured ingredient"));
+        assertTrue(next(p).contains("No configured ingredient"));
         for (String tier : List.of("extra", "0", "-1", "2.5")) {
             run(p, "sword", "ingredient.iron", "Staff", "50", tier);
-            assertTrue(p.nextMessage().contains("Filler tier must"));
+            assertTrue(next(p).contains("Filler tier must"));
         }
         run(p, "sword", "ingredient.iron", "Staff", "50", "4", "extra");
-        assertTrue(p.nextMessage().contains("Usage"));
+        assertTrue(next(p).contains("Usage"));
         assertEquals(0, p.getInventory().all(Material.IRON_SWORD).size());
         RecipeLoader.map.put("no_main", recipe("main-type: wood\nrecipe: ['metal.1']"));
         assertEquals(List.of(), complete(p, "give", "equipment", "no_main", ""));
@@ -197,12 +197,12 @@ class EquipmentGiveCommandTest extends CoverageSupport {
         var station = new CraftingStation(p.getLocation());
         station.setRecipe(r);
         assertThrows(IllegalStateException.class, () -> station.buildCompletedItem(p, 100));
-        p.nextMessage();
+        next(p);
         try (var stations = mockConstruction(CraftingStation.class, (mock, ctx) -> {
             when(mock.buildCompletedItem(any(), anyDouble())).thenThrow(new IllegalStateException("Bad template"));
         })) {
             run(p, "sword", "ingredient.iron");
-            assertTrue(p.nextMessage().contains("could not be built"));
+            assertTrue(next(p).contains("could not be built"));
             assertTrue(p.getInventory().isEmpty());
         }
     }

@@ -15,6 +15,10 @@ import org.bukkit.inventory.*;
 import org.junit.jupiter.api.Test;
 
 class MenuCoverageTest extends CoverageSupport {
+  static String plain(net.kyori.adventure.text.Component text) {
+    return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text);
+  }
+
   void serverPlugin() {
     when(plugin.getServer()).thenReturn(server);
   }
@@ -42,7 +46,7 @@ class MenuCoverageTest extends CoverageSupport {
       manager.recipeView(p, CategoryLoader.getByString("weapons"));
       inv = p.getOpenInventory().getTopInventory();
       assertEquals(Material.IRON_SWORD, inv.getItem(0).getType());
-      assertTrue(inv.getItem(0).getItemMeta().getLore().toString().contains("x2"));
+      assertEquals("■ Metal: x2", plain(inv.getItem(0).getItemMeta().lore().get(1)));
       when(items.getCreator().getItemFromPath("m.SWORD.TEST")).thenReturn(null);
       manager.categoryView(p);
       assertEquals(Material.BARRIER, p.getOpenInventory().getTopInventory().getItem(0).getType());
@@ -67,7 +71,7 @@ class MenuCoverageTest extends CoverageSupport {
     var p = server.addPlayer();
     var manager = new InventoryManager();
     manager.templatePreviewView(p, new StatData());
-    assertTrue(p.nextMessage().contains("no stats"));
+    assertTrue(next(p).contains("no stats"));
     var file =
         Files.writeString(
             temp.resolve("templates.yml"),
@@ -82,6 +86,9 @@ class MenuCoverageTest extends CoverageSupport {
     var source = new StatData(List.of("armor(4)"));
     manager.templatePreviewView(p, source);
     assertEquals(9, p.getOpenInventory().getTopInventory().getSize());
+    assertEquals(
+        "■ Armor +4.0",
+        plain(p.getOpenInventory().getTopInventory().getItem(0).getItemMeta().lore().getFirst()));
     assertEquals(Material.IRON_SWORD, p.getOpenInventory().getTopInventory().getItem(0).getType());
     when(items.getCreator().getItemFromPath("v.iron_sword")).thenReturn(null);
     manager.templatePreviewView(p, source);

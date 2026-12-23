@@ -26,7 +26,6 @@ class AlloyDomainCoverageTest extends CoverageSupport {
     assertEquals(0, station.getElementAmount());
     assertEquals(0, station.getTotalValue());
     assertTrue(station.getIngredients().isEmpty());
-    assertTrue(station.getStatus().contains("0/1"));
     station.drop();
     var base = ingredient("iron", "base: true\nvalue: 2");
     var catalyst = ingredient("copper", "value: 3");
@@ -48,7 +47,6 @@ class AlloyDomainCoverageTest extends CoverageSupport {
     assertEquals(8, station.getTotalValue());
     assertEquals(5, station.getIngredients().size());
     assertEquals(4, station.getCatalysts().size());
-    assertTrue(station.getStatus().contains("1/1"));
     station.drop();
     assertEquals(5, world.getEntities().size());
   }

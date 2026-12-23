@@ -10,6 +10,8 @@ import net.tfminecraft.advancedcrafting.objects.data.AlloyRecipe;
 import net.tfminecraft.advancedcrafting.objects.data.IngredientData;
 import net.tfminecraft.advancedcrafting.objects.data.PermissionNamespace;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public final class ProfessionPermissions {
 	private static final int MIN_TIER = 1;
@@ -148,15 +150,15 @@ public final class ProfessionPermissions {
 		return resolveTier(alloy);
 	}
 
-	public static String missingIngredientPermissionMessage(String permissionKey) {
-		return "§cYou are not skilled enough in " + getDisplayName(permissionKey) + " to work this material.";
+	public static void tellMissingIngredientPermission(Player player, String permissionKey) {
+		Texts.send(player, "skill.material", Texts.name("skill", getDisplayName(permissionKey)));
 	}
 
-	public static String missingNamespaceMessage(String namespace) {
-		return "§cYou are not skilled enough in " + getDisplayName(namespace) + " to make this.";
+	public static void tellMissingNamespace(Player player, String namespace) {
+		Texts.send(player, "skill.recipe", Texts.name("skill", getDisplayName(namespace)));
 	}
 
-	public static String missingExactTierMessage(String namespace, int tier) {
-		return "§cYour " + getDisplayName(namespace) + " training does not extend to tier " + tier + " materials.";
+	public static void tellMissingExactTier(Player player, String namespace, int tier) {
+		Texts.send(player, "skill.tier", Texts.name("skill", getDisplayName(namespace)), Arg.text("tier", tier));
 	}
 }

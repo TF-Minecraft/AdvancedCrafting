@@ -63,16 +63,6 @@ public class AlloyStation {
 			loc.getWorld().dropItem(loc, c.build());
 		}
 	}
-	public String getStatus() {
-		String s = "§eBase: ";
-		if(baseItem != null) {
-			s=s+"§71/1 ";
-		} else {
-			s=s+"§70/1 ";
-		}
-		s = s+"§eCatalysts: §7"+catalysts.size()+"/4";
-		return s;
-	}
 	public int getTotalValue() {
 		int v = 0;
 		if(baseItem != null) {

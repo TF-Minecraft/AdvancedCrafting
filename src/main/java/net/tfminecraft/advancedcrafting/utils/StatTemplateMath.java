@@ -8,21 +8,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.tfminecraft.tlibs.objects.api.subapi.StringFormatter;
 import net.tfminecraft.advancedcrafting.cache.Cache;
 import net.tfminecraft.advancedcrafting.objects.data.StatData;
 import net.tfminecraft.advancedcrafting.objects.stats.StatModifier;
 import net.tfminecraft.advancedcrafting.objects.stats.StatTemplate;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.Message;
+import net.kyori.adventure.text.Component;
 
 public final class StatTemplateMath {
 	private StatTemplateMath() {
 	}
 
-	private static final String STAT_LABEL = "#b8ae61";
-	private static final String VALUE_POS = "#45c46f";
-	private static final String VALUE_NEG = "#d13530";
-	private static final String SUFFIX_POS = "#87d65c";
-	private static final String SUFFIX_NEG = "#d65c5c";
 
 	public static double getFactor(StatTemplate template, String statId) {
 		return template.getFactor(statId);
@@ -62,32 +60,24 @@ public final class StatTemplateMath {
 		return bd.setScale(3, RoundingMode.HALF_UP).doubleValue();
 	}
 
-	public static String formatPercentSuffix(double factor) {
+	/** How much more or less of a stat this kind of item gets, e.g. " (+20%)"; nothing when it is unchanged. */
+	static Component percentSuffix(double factor) {
 		if (factor == 1.0) {
-			return "";
+			return Component.empty();
 		}
 		double percent = (factor - 1.0) * 100.0;
 		BigDecimal bd = new BigDecimal(percent);
 		percent = bd.setScale(0, RoundingMode.HALF_UP).doubleValue();
-		String color = percent >= 0 ? SUFFIX_POS : SUFFIX_NEG;
-		String sign = percent > 0 ? "+" : "";
-		return StringFormatter.formatHex(" §7(" + color + sign + (int) percent + "%§7)");
+		String key = percent > 0 ? "menu.scale-more" : percent < 0 ? "menu.scale-less" : "menu.scale-same";
+		return Texts.get(key, Arg.text("percent", (int) percent)).component();
 	}
 
-	private static String formatValuePart(double value) {
-		if (value >= 0) {
-			return VALUE_POS + "+" + value;
-		}
-		return VALUE_NEG + value;
-	}
-
-	private static String formatPreviewLine(String statId, double rawValue, StatTemplate template) {
+	private static Message previewLine(String statId, double rawValue, StatTemplate template) {
 		double factor = getFactor(template, statId);
 		double finalValue = applyScaledValueForPreview(rawValue, statId, template);
-		String suffix = formatPercentSuffix(factor);
-		return StringFormatter.formatHex(
-				"§f- " + STAT_LABEL + StatToString.get(statId) + " " + formatValuePart(finalValue))
-				+ suffix;
+		return Texts.get(finalValue >= 0 ? "menu.stat-gain" : "menu.stat-loss",
+				Texts.name("stat", StatToString.get(statId)), Arg.text("amount", finalValue),
+				Arg.component("scale", percentSuffix(factor)));
 	}
 
 	public static boolean hasOverlap(StatData source, StatTemplate template) {
@@ -99,8 +89,9 @@ public final class StatTemplateMath {
 		return false;
 	}
 
-	public static List<String> getPreviewLines(StatData source, StatTemplate template) {
-		List<String> lines = new ArrayList<>();
+	/** The stats a template gives, one line of lore each. */
+	public static List<Component> getPreviewLines(StatData source, StatTemplate template) {
+		List<Component> lines = new ArrayList<>();
 		Set<String> shown = new HashSet<>();
 
 		for (String statId : template.getStats()) {
@@ -108,7 +99,7 @@ public final class StatTemplateMath {
 				continue;
 			}
 			double raw = resolveRawValue(source, template, statId);
-			lines.add(formatPreviewLine(statId, raw, template));
+			lines.addAll(Texts.lore(previewLine(statId, raw, template)));
 			shown.add(statId.toLowerCase());
 		}
 
@@ -118,7 +109,7 @@ public final class StatTemplateMath {
 				continue;
 			}
 			double raw = resolveRawValue(source, template, statId);
-			lines.add(formatPreviewLine(statId, raw, template));
+			lines.addAll(Texts.lore(previewLine(statId, raw, template)));
 			shown.add(statId.toLowerCase());
 		}
 

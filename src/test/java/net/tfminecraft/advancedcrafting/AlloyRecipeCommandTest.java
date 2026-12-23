@@ -91,13 +91,6 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     return item;
   }
 
-  List<String> drain(PlayerMock p) {
-    var out = new ArrayList<String>();
-    String line;
-    while ((line = p.nextMessage()) != null) out.add(line);
-    return out;
-  }
-
   static void collectClicks(Component component, List<String> out) {
     ClickEvent click = component.clickEvent();
     if (click != null) out.add(click.value());
@@ -108,7 +101,7 @@ class AlloyRecipeCommandTest extends CoverageSupport {
   void listShowsOnlyAlloysWhoseRecipeThePlayerForged() {
     var p = server.addPlayer("Smith");
     assertTrue(alloy(p, "recipes"));
-    assertTrue(p.nextMessage().contains("haven't forged any alloys"));
+    assertTrue(next(p).contains("haven't forged any alloys"));
 
     var bronze = combo("copper_ingot", "tin_ingot");
     var darksteel = combo("steel_ingot", "coal");
@@ -121,10 +114,11 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     KnownAlloyRecipes.learn(p.getUniqueId(), combo("gone_ingot", "coal"));
 
     assertTrue(alloy(p, "RECIPES"));
-    assertTrue(p.nextMessage().contains("(2)"));
-    Component line = p.nextComponentMessage();
-    String plain = PlainTextComponentSerializer.plainText().serialize(line);
-    assertEquals("Bronze, Darksteel", plain);
+    assertTrue(next(p).contains("(2)"));
+    var names = nextSent(p);
+    assertEquals("Bronze, Darksteel", names.plain());
+    assertEquals("§6Bronze§7, §8Darksteel", names.legacy().replace("§x§a§a§a§a§a§a", "§7"));
+    Component line = names.component();
     var clicks = new ArrayList<String>();
     collectClicks(line, clicks);
     assertEquals(List.of("/alloy recipe bronze", "/alloy recipe darksteel"), clicks);
@@ -144,7 +138,7 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     KnownAlloyRecipes.learn(p.getUniqueId(), darkSteel);
 
     assertTrue(alloy(p, "recipe", "Dark", "Steel"));
-    var lines = drain(p);
+    var lines = rest(p);
     assertEquals(4, lines.size(), lines.toString());
     assertTrue(lines.get(0).contains("Recipe for") && lines.get(0).contains("Dark Steel"));
     assertTrue(lines.get(1).contains("Base:") && lines.get(1).contains("Iron Ingot"), lines.get(1));
@@ -155,9 +149,9 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     assertFalse(shown.contains("%") || shown.toLowerCase().contains("hit"), shown);
 
     assertTrue(alloy(other, "recipe", "dark_steel"));
-    assertEquals(List.of("§cYou don't know the recipe for §fdark_steel§c."), drain(other));
+    assertEquals(List.of("You don't know the recipe for dark_steel."), rest(other));
     assertTrue(alloy(other, "recipe", "No", "Such", "Alloy"));
-    assertEquals(List.of("§cYou don't know the recipe for §fNo Such Alloy§c."), drain(other));
+    assertEquals(List.of("You don't know the recipe for No Such Alloy."), rest(other));
   }
 
   @Test
@@ -167,25 +161,25 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     addAlloy("plain", "§7Plain", plain);
     KnownAlloyRecipes.learn(p.getUniqueId(), plain);
     assertTrue(alloy(p, "recipe", "plain"));
-    var lines = drain(p);
+    var lines = rest(p);
     assertTrue(lines.get(1).contains("Iron Ingot"));
     assertTrue(lines.get(2).endsWith("none"));
 
     store.upsert(plain, "scrap");
     assertTrue(alloy(p, "recipe", "plain"));
-    assertTrue(p.nextMessage().contains("no longer makes"));
+    assertTrue(next(p).contains("no longer makes"));
     store.deleteByCombo(plain.comboKey());
     assertTrue(alloy(p, "recipe", "plain"));
-    assertTrue(p.nextMessage().contains("no longer makes"));
+    assertTrue(next(p).contains("no longer makes"));
 
     // A recipe recorded for the player whose alloy file later lost its recipe.
     var old = addAlloy("old", "§7Old", combo("tin_ingot", "coal"));
     KnownAlloyRecipes.learn(p.getUniqueId(), combo("tin_ingot", "coal"));
     assertTrue(alloy(p, "recipe", "old"));
-    assertTrue(drain(p).get(0).contains("Recipe for"));
+    assertTrue(rest(p).get(0).contains("Recipe for"));
     when(old.getData().getRecipe()).thenReturn(null);
     assertTrue(alloy(p, "recipe", "old"));
-    assertTrue(p.nextMessage().contains("don't know"));
+    assertTrue(next(p).contains("don't know"));
   }
 
   @Test
@@ -195,22 +189,22 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     addAlloy("bronze", "§6Bronze", bronze);
 
     assertTrue(alloy(p, "recipe"));
-    assertTrue(p.nextMessage().contains("Hold an alloy"));
+    assertTrue(next(p).contains("Hold an alloy"));
 
     p.getInventory().setItemInMainHand(alloyItem("bronze", "§6Bronze"));
     assertTrue(alloy(p, "recipe"));
-    String refusal = p.nextMessage();
+    String refusal = nextSent(p).legacy();
     assertTrue(refusal.contains("You don't know the recipe for"), refusal);
     assertTrue(refusal.contains("§6Bronze") && refusal.contains("Forge it yourself"), refusal);
 
     p.getInventory().setItemInMainHand(alloyItem("unloaded", null));
     assertTrue(alloy(p, "recipe"));
-    assertTrue(p.nextMessage().contains("this alloy"));
+    assertTrue(next(p).contains("this alloy"));
 
     KnownAlloyRecipes.learn(p.getUniqueId(), bronze);
     p.getInventory().setItemInMainHand(alloyItem("bronze", "§6Bronze"));
     assertTrue(alloy(p, "recipe"));
-    var lines = drain(p);
+    var lines = rest(p);
     assertTrue(lines.get(0).contains("Bronze"));
     assertTrue(lines.get(1).contains("Copper Ingot"));
     assertTrue(lines.get(2).contains("Tin Ingot"));
@@ -222,9 +216,11 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     assertTrue(alloy(console, "recipes"));
     assertTrue(alloy(console, "recipe", "bronze"));
     assertTrue(alloy(console, "name", "x"));
-    verify(console, times(3)).sendMessage("§cPlayers only.");
-    assertFalse(alloy(console, "other"));
-    assertFalse(alloy(console));
+    assertEquals(List.of("Players only.", "Players only.", "Players only."), rest(console));
+    assertTrue(alloy(console, "other"));
+    assertTrue(alloy(console));
+    String usage = "Usage: /alloy name <name> | recipes | recipe [name]";
+    assertEquals(List.of(usage, usage), rest(console));
 
     var p = server.addPlayer("NoStore");
     var bronze = combo("copper_ingot", "tin_ingot");
@@ -233,9 +229,9 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     KnownAlloyRecipes.init(null);
     KnownAlloyRecipes.learn(p.getUniqueId(), bronze);
     assertTrue(alloy(p, "recipes"));
-    assertTrue(p.nextMessage().contains("haven't forged"));
+    assertTrue(next(p).contains("haven't forged"));
     assertTrue(alloy(p, "recipe", "bronze"));
-    assertTrue(p.nextMessage().contains("don't know"));
+    assertTrue(next(p).contains("don't know"));
     assertTrue(manager.onTabComplete(p, cmd(), "alloy", new String[] {"recipe", ""}).isEmpty());
   }
 

@@ -36,8 +36,10 @@ class CompatibilityCoverageTest {
   @Test
   void adminPermissionCheckExplainsRejection() {
     var sender = mock(CommandSender.class);
-    assertFalse(AdminPermissions.require(sender));
-    verify(sender).sendMessage("§cNo permission.");
+    try (var sent = net.tfminecraft.tlibs.feedback.SentMessages.record()) {
+      assertFalse(AdminPermissions.require(sender));
+      sent.assertSent(sender, net.tfminecraft.tlibs.feedback.MessageType.ERROR, "No permission.");
+    }
     when(sender.hasPermission(AdminPermissions.PERMISSION)).thenReturn(true);
     assertTrue(AdminPermissions.require(sender));
   }

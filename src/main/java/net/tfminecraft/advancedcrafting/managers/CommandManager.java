@@ -27,6 +27,8 @@ import net.tfminecraft.advancedcrafting.utils.AlloyRecipeSync;
 import net.tfminecraft.advancedcrafting.utils.CraftInspectFormatter;
 import net.tfminecraft.advancedcrafting.utils.CraftStatRefresher;
 import net.tfminecraft.advancedcrafting.utils.CraftStatRefresher.RefreshResult;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 	private final EquipmentGiveCommand equipmentGive = new EquipmentGiveCommand();
@@ -37,17 +39,21 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 	@Override
 	public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
 		if (cmd.getName().equalsIgnoreCase(cmd1)) {
-			return handleAcCommand(sender, args);
+			if (!handleAcCommand(sender, args)) {
+				Texts.send(sender, "command.ac-usage");
+			}
+			return true;
 		}
-		if (!cmd.getName().equalsIgnoreCase(cmd2) || args.length < 1) {
+		if (!cmd.getName().equalsIgnoreCase(cmd2)) {
 			return false;
 		}
-		String sub = args[0].toLowerCase(Locale.ROOT);
+		String sub = args.length < 1 ? "" : args[0].toLowerCase(Locale.ROOT);
 		if (!sub.equals("name") && !sub.equals("recipe") && !sub.equals("recipes")) {
-			return false;
+			Texts.send(sender, "command.alloy-usage");
+			return true;
 		}
 		if (!(sender instanceof Player p)) {
-			sender.sendMessage("§cPlayers only.");
+			Texts.send(sender, "command.players-only");
 			return true;
 		}
 		switch (sub) {
@@ -55,7 +61,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			case "recipe" -> alloyRecipes.show(p, args);
 			default -> {
 				if (args.length < 2) {
-					p.sendMessage("§cNo name specified, format: /alloy name newname");
+					Texts.send(p, "naming.usage");
 					return true;
 				}
 				AdvancedCrafting.getAlloyManager().nameAlloy(p, args[1]);
@@ -72,12 +78,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			if (!AdminPermissions.require(sender)) {
 				return true;
 			}
-			if (sender instanceof Player p) {
-				AdvancedCrafting.plugin.reloadMessage(p);
-			} else {
-				AdvancedCrafting.plugin.reload();
-				sender.sendMessage("[AdvancedCrafting] Reload complete.");
-			}
+			AdvancedCrafting.plugin.reloadMessage(sender);
 			return true;
 		}
 		if (args.length >= 2 && args[0].equalsIgnoreCase("sync") && args[1].equalsIgnoreCase("recipes")) {
@@ -93,26 +94,26 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				return true;
 			}
 			if (!(sender instanceof Player p)) {
-				sender.sendMessage("§cPlayers only.");
+				Texts.send(sender, "command.players-only");
 				return true;
 			}
 			ItemStack hand = p.getInventory().getItemInMainHand();
 			CraftStack cs = new CraftStack(hand);
 			if (!cs.isCrafted()) {
-				p.sendMessage("§cHold a crafted AdvancedCrafting item.");
+				Texts.send(p, "staff.hold-a-crafted-item");
 				return true;
 			}
 			RefreshResult result = CraftStatRefresher.refresh(hand, true);
 			if (result.getError() != null) {
-				p.sendMessage("§cRefresh failed: " + result.getError());
+				Texts.send(p, "staff.refresh-failed", Arg.text("reason", result.getError()));
 				return true;
 			}
 			if (!result.isChanged()) {
-				p.sendMessage("§7No changes applied.");
+				Texts.send(p, "staff.refresh-not-needed");
 				return true;
 			}
 			p.getInventory().setItemInMainHand(result.getItem());
-			p.sendMessage("§aItem stats refreshed.");
+			Texts.send(p, "staff.refreshed");
 			return true;
 		}
 		if (args.length >= 1 && args[0].equalsIgnoreCase("inspect")) {
@@ -120,7 +121,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				return true;
 			}
 			if (!(sender instanceof Player p)) {
-				sender.sendMessage("§cPlayers only.");
+				Texts.send(sender, "command.players-only");
 				return true;
 			}
 			CraftInspectFormatter.send(p);
@@ -144,18 +145,18 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				return true;
 			}
 			if (!(sender instanceof Player p)) {
-				sender.sendMessage("§cPlayers only.");
+				Texts.send(sender, "command.players-only");
 				return true;
 			}
 			double percent;
 			try {
 				percent = Double.parseDouble(args[1]);
 			} catch (NumberFormatException ex) {
-				p.sendMessage("§cInvalid quality percent. Usage: /ac craft <percent>");
+				Texts.send(p, "staff.craft-usage");
 				return true;
 			}
 			if (!Double.isFinite(percent)) {
-				p.sendMessage("§cInvalid quality percent. Usage: /ac craft <percent>");
+				Texts.send(p, "staff.craft-usage");
 				return true;
 			}
 			if (percent < 0) {
@@ -165,8 +166,8 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				percent = 100;
 			}
 			AdvancedCrafting.getCraftingManager().setAdminCraftPending(p, percent);
-			p.sendMessage("§aAdmin craft armed at §f" + percent + "%§a quality.");
-			p.sendMessage("§7Right-click the crafting station with all materials ready (30s).");
+			Texts.send(p, "staff.craft-armed", Arg.text("percent", percent));
+			Texts.send(p, "staff.craft-how-to");
 			return true;
 		}
 		return false;
@@ -280,7 +281,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			}
 		}
 		if (alloy == null) {
-			sender.sendMessage("§cUnknown alloy: §f" + alloyId);
+			Texts.send(sender, "staff.unknown-alloy", Arg.text("alloy", alloyId));
 			return true;
 		}
 
@@ -288,13 +289,13 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		if (playerName != null) {
 			target = Bukkit.getPlayer(playerName);
 			if (target == null) {
-				sender.sendMessage("§cPlayer not found: §f" + playerName);
+				Texts.send(sender, "staff.unknown-player", Arg.text("player", playerName));
 				return true;
 			}
 		} else if (sender instanceof Player p) {
 			target = p;
 		} else {
-			sender.sendMessage("§cSpecify a player from console.");
+			Texts.send(sender, "staff.player-needed");
 			return true;
 		}
 
@@ -303,9 +304,9 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		for (ItemStack drop : leftover.values()) {
 			target.getWorld().dropItemNaturally(target.getLocation(), drop);
 		}
-		sender.sendMessage("§aGave alloy §f" + alloy.getId() + "§a to §f" + target.getName() + "§a.");
+		Texts.send(sender, "staff.gave-alloy", Arg.text("alloy", alloy.getId()), Arg.text("player", target.getName()));
 		if (!sender.equals(target)) {
-			target.sendMessage("§aYou received alloy §f" + alloy.getName() + "§a.");
+			Texts.send(target, "command.received-alloy", Texts.name("alloy", alloy.getName()));
 		}
 		return true;
 	}

@@ -26,6 +26,13 @@ class D20RollTest {
     if (MockBukkit.isMocked()) MockBukkit.unmock();
   }
 
+  static String told(D20Roll roll) {
+    try (var sent = net.tfminecraft.tlibs.feedback.SentMessages.record()) {
+      roll.tell(mock(Player.class));
+      return sent.all().getFirst().message().plain();
+    }
+  }
+
   static YamlConfiguration config(String text) throws Exception {
     YamlConfiguration c = new YamlConfiguration();
     c.loadFromString(text);
@@ -50,13 +57,13 @@ class D20RollTest {
     assertFalse(crit.isFumble());
     assertEquals(15, crit.getTotal());
     assertTrue(crit.meets(20));
-    assertEquals("§6Natural 20!", crit.describe());
+    assertEquals("Craft roll: Natural 20!", told(crit));
     D20Roll fumble = new D20Roll(1, 5);
     assertTrue(fumble.isFumble());
     assertFalse(fumble.isCritical());
     assertEquals(1, fumble.getTotal());
     assertFalse(fumble.meets(1));
-    assertEquals("§cNatural 1!", fumble.describe());
+    assertEquals("Craft roll: Natural 1!", told(fumble));
     assertEquals(1, fumble.getNatural());
     assertEquals(5, fumble.getModifier());
   }
@@ -67,8 +74,8 @@ class D20RollTest {
     assertEquals(18, good.getTotal());
     assertTrue(good.meets(18));
     assertFalse(good.meets(19));
-    assertEquals("§e15 §7(+3) = §e18", good.describe());
-    assertEquals("§e12 §7(-4) = §e8", new D20Roll(12, -4).describe());
+    assertEquals("Craft roll: 15 (+3) = 18", told(good));
+    assertEquals("Craft roll: 12 (-4) = 8", told(new D20Roll(12, -4)));
   }
 
   @Test

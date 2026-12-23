@@ -2,7 +2,6 @@ package net.tfminecraft.advancedcrafting;
 
 import java.io.File;
 
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -31,6 +30,9 @@ import net.tfminecraft.advancedcrafting.utils.RevisionTracker;
 import net.tfminecraft.advancedcrafting.lifecycle.CraftLifecycle;
 import net.tfminecraft.advancedcrafting.lifecycle.KnownAlloyRecipes;
 import net.tfminecraft.advancedcrafting.lifecycle.PlayerAlloyForgeTracker;
+import net.tfminecraft.tlibs.feedback.Arg;
+import org.bukkit.command.CommandSender;
+import java.util.List;
 
 public class AdvancedCrafting extends JavaPlugin{
 	
@@ -58,12 +60,14 @@ public class AdvancedCrafting extends JavaPlugin{
 	private final AlloyDatabase alloyDatabase = new AlloyDatabase();
 	private AlloyRecipeStore alloyRecipeStore;
 	private final Database db = new Database();
+	private boolean stationsLoaded;
 	
 	
 	@Override
 	public void onEnable() {
 		plugin = this;
 		createFolders();
+		Texts.load(this);
 		alloyRecipeStore = new AlloyRecipeStore(new File(getDataFolder(), "data/alloy-recipes"));
 		createConfigs();
 		revisionTracker.load(getDataFolder());
@@ -85,6 +89,8 @@ public class AdvancedCrafting extends JavaPlugin{
 	public void onDisable() {
 		craftRefreshListener.stop();
 		revisionTracker.flush();
+		// Saving first deletes every station file, so a start that failed before they were loaded must not save.
+		if (!stationsLoaded) return;
 		db.clear();
 		for(CraftingStation s : craftingManager.getStations()) {
 			db.saveStation(s);
@@ -140,6 +146,7 @@ public class AdvancedCrafting extends JavaPlugin{
 	public void startManagers() {
 		ingredientManager.set(conversionLoader.load(new File(getDataFolder(), "conversions.yml")));
 		craftingManager.set(db.loadStations());
+		stationsLoaded = true;
 		alloyManager.start();
 	}
 	public void createFolders() {
@@ -187,16 +194,19 @@ public class AdvancedCrafting extends JavaPlugin{
 	}
 	
 	public void reload() {
+		Texts.reload();
 		loadConfigs();
 		AlloyManager.relinkAlloys();
 		revisionTracker.flush();
 	}
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
-	public void reloadMessage(Player p) {
-		p.sendMessage(ChatColor.GREEN + "[AdvancedCrafting]" + ChatColor.YELLOW + " Reloading plugin...");
+	public void reloadMessage(CommandSender sender) {
+		if (sender instanceof Player) Texts.send(sender, "reload.started");
 		reload();
-		p.sendMessage(ChatColor.GREEN + "[AdvancedCrafting]" + ChatColor.YELLOW + " Reloading complete!");
+		Texts.send(sender, "reload.done");
+		List<String> problems = Texts.problems();
+		if (problems.isEmpty()) return;
+		Texts.send(sender, "reload.problems", Arg.text("count", problems.size()));
+		for (String problem : problems) Texts.send(sender, "reload.problem", Arg.text("problem", problem));
 	}
 
 	public static AlloyManager getAlloyManager() {

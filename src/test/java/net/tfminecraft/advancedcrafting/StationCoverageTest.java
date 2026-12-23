@@ -22,6 +22,7 @@ import net.tfminecraft.advancedcrafting.objects.schemes.*;
 import net.tfminecraft.advancedcrafting.util.LegacyModelData;
 import net.tfminecraft.advancedcrafting.utils.*;
 import net.tfminecraft.tlibs.objects.utils.IntCounter;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -29,6 +30,9 @@ import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.Test;
 
 class StationCoverageTest extends CoverageSupport {
+  static final String PREFIX = "Looking the piece over, ";
+  static final String NO_CLUE = PREFIX + "you can't tell what went wrong with it.";
+
   Location loc() {
     return new Location(server.addSimpleWorld("world"), 1, 2, 3);
   }
@@ -119,8 +123,10 @@ class StationCoverageTest extends CoverageSupport {
     p.getInventory().setItemInMainHand(item);
     // Without the base's perk the alloy is refused with the ingredient refusal message.
     assertEquals(StationFeedback.NO_PERMS, station.addMaterial(p, item));
-    assertEquals(
-        ProfessionPermissions.missingIngredientPermissionMessage("mythril_smith"), p.nextMessage());
+    sent.assertSent(
+        p,
+        MessageType.ERROR,
+        "You are not skilled enough in Mythril Smith to work this material.");
     assertTrue(station.getCurrentMaterials().isEmpty());
     assertEquals(5, p.getInventory().getItemInMainHand().getAmount());
     // An old alloy with no recorded base keeps working as before.
@@ -153,23 +159,26 @@ class StationCoverageTest extends CoverageSupport {
     var item = ingredient("iron", "hits: ['strike.2']").build();
     p.getInventory().setItemInMainHand(item);
     assertEquals(StationFeedback.SUCCESS, station.addMaterial(p, item));
+    sent.assertSent(p, MessageType.PROGRESS, "Added Iron Ingot | Metal: 1/2");
+    sent.clear();
     station.getHits().get(HitLoader.map.get("strike")).setCurrent(3);
     // Unknown types from a stale config are skipped, not printed as "null".
     station.getTypes().put(null, new IntCounter());
     // A tool the recipe does not use is listed too, so the list does not reveal which hits are needed.
     HitLoader.map.put("sew", new CraftingHit("sew", yaml("name: Sew\ntype: artisan\ntool: v.shears")));
     // Every hit shows only the hits done; needed counts stay hidden.
+    station.sendStatus(p);
     assertEquals(
         List.of(
-            "§7Recipe: Sword",
-            "Metal§7: §e1/2",
-            "§7Hits done:",
-            "Strike§7: §e3",
-            "Sew§7: §e0",
-            "§7Total: §e3",
-            "§7Left-click branding to finish",
-            "§cSHIFT + LEFT CLICK with the branding tool to cancel the project!"),
-        station.getStatusLines());
+            "Recipe: Sword",
+            "■ Metal: 1/2",
+            "Hits done:",
+            "■ Strike: 3",
+            "■ Sew: 0",
+            "■ Total: 3",
+            "Left-click with the branding tool to finish.",
+            "Shift + left-click with the branding tool to cancel the project!"),
+        rest(p));
   }
 
   @Test
@@ -345,62 +354,61 @@ class StationCoverageTest extends CoverageSupport {
       java.util.function.IntFunction<List<String>> finish =
           natural -> {
             D20Roll.die = () -> natural;
+            rest(p);
             assertEquals(StationFeedback.SUCCESS, station.craft(p));
-            List<String> lines = new ArrayList<>();
-            for (String line = p.nextMessage(); line != null; line = p.nextMessage()) lines.add(line);
-            return lines;
+            return rest(p);
           };
       IntCounter strike = station.getHits().get(HitLoader.map.get("strike"));
       // No hits yet: the lowest tier, and a roll under the DC gives no clue.
       assertEquals(
           List.of(
-              "Hit Percentage: §e0.0%",
+              "Hit Percentage: 0.0%",
               "Quality: Rusted",
-              "Craft roll: §e11 §7(+0) = §e11",
-              HitClue.NO_CLUE),
+              "Craft roll: 11 (+0) = 11",
+              NO_CLUE),
           finish.apply(11));
       // A total at the DC names the hit that was off and which way, never the count.
       assertEquals(
           List.of(
-              "Hit Percentage: §e0.0%",
+              "Hit Percentage: 0.0%",
               "Quality: Rusted",
-              "Craft roll: §e12 §7(+0) = §e12",
-              HitClue.PREFIX + "you sense it needed some Strike work."),
+              "Craft roll: 12 (+0) = 12",
+              PREFIX + "you sense it needed some Strike work."),
           finish.apply(12));
       // Too many hits: a natural 20 always gets the clue, a natural 1 never does.
       strike.setCurrent(2);
       assertEquals(
-          HitClue.PREFIX + "you sense it took a little too much Strike work.",
+          PREFIX + "you sense it took a little too much Strike work.",
           finish.apply(20).get(3));
-      assertEquals(HitClue.NO_CLUE, finish.apply(1).get(3));
+      assertEquals(NO_CLUE, finish.apply(1).get(3));
       // The DC comes from the config.
       D20Roll.clueDc = 5;
-      assertEquals(HitClue.PREFIX + "you sense it took a little too much Strike work.", finish.apply(5).get(3));
+      assertEquals(PREFIX + "you sense it took a little too much Strike work.", finish.apply(5).get(3));
       D20Roll.clueDc = 12;
       // A hit nothing is off for leaves nothing to hint at, even on a pass.
       strike.setNeeded(0);
       strike.setCurrent(0);
-      assertEquals(HitClue.NO_CLUE, finish.apply(20).get(3));
+      assertEquals(NO_CLUE, finish.apply(20).get(3));
       // 199 of 200 rounds to 100%, but only exact hits make a Masterwork: it reads 99% and rolls.
       strike.setNeeded(200);
       strike.setCurrent(199);
       assertEquals(
           List.of(
-              "Hit Percentage: §e99.0%",
+              "Hit Percentage: 99.0%",
               "Quality: Rusted",
-              "Craft roll: §6Natural 20!",
-              HitClue.PREFIX + "you sense it needed a little more Strike work."),
+              "Craft roll: Natural 20!",
+              PREFIX + "you sense it needed a little more Strike work."),
           finish.apply(20));
       // Perfect hits are always a Masterwork and do not roll, however the die would land.
       strike.setNeeded(1);
       strike.setCurrent(1);
-      assertEquals(List.of("Hit Percentage: §e100.0%", "Quality: Masterwork"), finish.apply(1));
+      assertEquals(List.of("Hit Percentage: 100.0%", "Quality: Masterwork"), finish.apply(1));
       // Staff-built pieces with a set quality never roll.
       strike.setCurrent(0);
       station.craft(p, 100.);
-      assertEquals("Hit Percentage: §e100.0%", p.nextMessage());
-      assertEquals("Quality: Masterwork", p.nextMessage());
-      assertNull(p.nextMessage());
+      assertEquals("Hit Percentage: 100.0%", next(p));
+      assertEquals("Quality: Masterwork", next(p));
+      assertNull(next(p));
     }
   }
 

@@ -297,7 +297,7 @@ class EdgeCoverageTest extends CoverageSupport {
           root.resolve(filename), "{\"id\":\"bronze\",\"recipe\":{\"base\":\"iron\"}}");
     var sender = mock(org.bukkit.command.CommandSender.class);
     AlloyRecipeSync.run(sender, false);
-    verify(sender).sendMessage("§a[AC] No recipe issues found.");
+    assertTrue(rest(sender).contains("No recipe issues found."));
     var index = temp.resolve("recipes/iron/iron.idx");
     Files.writeString(index, "combo=iron\nignored\nresult=bronze\n");
     assertEquals("bronze", store.getResultByCombo("iron"));

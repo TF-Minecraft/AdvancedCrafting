@@ -43,6 +43,7 @@ import net.tfminecraft.advancedcrafting.objects.crafting.CraftingRecipe;
 import net.tfminecraft.advancedcrafting.objects.crafting.CraftingStation;
 import net.tfminecraft.advancedcrafting.objects.crafting.RecipeCategory;
 import net.tfminecraft.advancedcrafting.utils.ProfessionPermissions;
+import net.tfminecraft.advancedcrafting.Texts;
 
 public class CraftingManager implements Listener{
 	private static class AdminCraftPending {
@@ -138,7 +139,7 @@ public class CraftingManager implements Listener{
 			@Override
 			public void run() {
 				if (adminCraftPending.remove(player.getUniqueId(), pending) && player.isOnline()) {
-					player.sendMessage("§cAdmin craft timed out. Run §f/ac craft <percent>§c again.");
+					Texts.send(player, "staff.craft-timed-out");
 				}
 			}
 		}.runTaskLater(AdvancedCrafting.plugin, 600L);
@@ -162,12 +163,12 @@ public class CraftingManager implements Listener{
 			return false;
 		}
 		if (!hasStation(b.getLocation())) {
-			p.sendMessage("§cNo recipe on this station. Set up a craft first.");
+			Texts.send(p, "staff.craft-no-station");
 			return true;
 		}
 		CraftingStation station = get(b.getLocation());
 		if (!station.hasRecipe()) {
-			p.sendMessage("§cNo recipe on this station. Select a recipe first.");
+			Texts.send(p, "station.no-recipe");
 			return true;
 		}
 		if (!station.hasAllMaterials(p)) {
@@ -184,7 +185,7 @@ public class CraftingManager implements Listener{
 		} else {
 			p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 			if (f.equals(StationFeedback.LACKING_ITEMS)) {
-				p.sendMessage("§cYou have to add all the items before smithing");
+				Texts.send(p, "station.materials-missing");
 			}
 		}
 		return true;
@@ -218,23 +219,21 @@ public class CraftingManager implements Listener{
 
 			if(i.getType().equals(Material.AIR)) return;
 			if (Cache.brandingTool != null && api.getChecker().checkItemWithPath(i, Cache.brandingTool)) {
-				for (String line : station.getStatusLines()) {
-					p.sendMessage(line);
-				}
+				station.sendStatus(p);
 				return;
 			}
 			StationFeedback f = station.addMaterial(p, i);
 			switch (f) {
 				case NOT_INGREDIENT:
-					p.sendMessage("§cThat is not a material you can work");
+					Texts.send(p, "station.not-a-material");
 					p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 					break;
 				case WRONG_TYPE:
-					p.sendMessage("§cThis recipe does not call for that material");
+					Texts.send(p, "station.material-not-needed");
 					p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 					break;
 				case CAPACITY:
-					p.sendMessage("§cThe piece already has enough of that material");
+					Texts.send(p, "station.material-full");
 					p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
 					break;
 				case NO_PERMS:
@@ -274,8 +273,6 @@ public class CraftingManager implements Listener{
 		discardBrokenStation(loc);
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private void discardBrokenStation(Location loc) {
 		if (!hasStation(loc)) {
 			return;
@@ -294,8 +291,8 @@ public class CraftingManager implements Listener{
 				return false;
 			}
 			Player viewer = entry.getKey();
-			String title = viewer.getOpenInventory().getTitle();
-			if (title.equalsIgnoreCase("§7Select Category") || title.equalsIgnoreCase("§7Select Recipe")) {
+			InventoryManager.Menu.Kind menu = InventoryManager.Menu.kindOf(viewer.getOpenInventory());
+			if (menu == InventoryManager.Menu.Kind.CATEGORIES || menu == InventoryManager.Menu.Kind.RECIPES) {
 				viewer.closeInventory();
 			}
 			return true;
@@ -320,7 +317,7 @@ public class CraftingManager implements Listener{
 		if (Cache.brandingTool != null && api.getChecker().checkItemWithPath(i, Cache.brandingTool)) {
 			if (p.isSneaking()) {
 				station.cancel();
-				p.sendMessage("§cProject cancelled");
+				Texts.send(p, "station.cancelled");
 				stations.remove(station.getLoc());
 				p.getWorld().playSound(station.getLoc(), Sound.BLOCK_ANVIL_PLACE, 1f, 0.5f);
 				p.spawnParticle(
@@ -333,7 +330,7 @@ public class CraftingManager implements Listener{
 				return;
 			} else {
 				if (!station.hasRecipe()) {
-					p.sendMessage("§cNo recipe on this station. Select a recipe first.");
+					Texts.send(p, "station.no-recipe");
 					p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 					return;
 				}
@@ -346,7 +343,9 @@ public class CraftingManager implements Listener{
 					currentStation.remove(p);
 				} else {
 					p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-					p.sendMessage("§c" + (f.equals(StationFeedback.LACKING_ITEMS) ? "You have to add all the items before smithing" : ""));
+					if (f.equals(StationFeedback.LACKING_ITEMS)) {
+						Texts.send(p, "station.materials-missing");
+					}
 				}
 				return;
 			}
@@ -355,15 +354,15 @@ public class CraftingManager implements Listener{
 		StationFeedback f = station.hit(p, i);
 		switch (f) {
 			case LACKING_ITEMS:
-				p.sendMessage("§cYou have to add all the items before smithing");
+				Texts.send(p, "station.materials-missing");
 				p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 				break;
 			case WRONG_TYPE:
-				p.sendMessage("§cYou cannot work the piece with that tool");
+				Texts.send(p, "station.wrong-tool");
 				p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 				break;
 			case NONE:
-				p.sendMessage("§cThis tool is not needed for this craft");
+				Texts.send(p, "station.tool-not-needed");
 				p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 				break;
 			default:
@@ -381,17 +380,13 @@ public class CraftingManager implements Listener{
 	}
 
 	
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@EventHandler
 	public void invenClick(InventoryClickEvent e) {
 		Player p = (Player) e.getWhoClicked();
-		if(e.getView().getTitle().equalsIgnoreCase(InventoryManager.STAT_PREVIEW_TITLE)) {
-			e.setCancelled(true);
-			return;
-		}
-		if(e.getView().getTitle().equalsIgnoreCase("§7Select Category")) {
-			e.setCancelled(true);
+		InventoryManager.Menu.Kind menu = InventoryManager.Menu.kindOf(e.getView());
+		if(menu == null) return;
+		e.setCancelled(true);
+		if(menu == InventoryManager.Menu.Kind.CATEGORIES) {
 			ItemStack i = e.getCurrentItem();
 			if(i == null) return;
 			ItemMeta m = i.getItemMeta();
@@ -401,8 +396,7 @@ public class CraftingManager implements Listener{
 			InventoryManager inv = new InventoryManager();
 			inv.recipeView(p, c);
 			return;
-		} else if(e.getView().getTitle().equalsIgnoreCase("§7Select Recipe")) {
-			e.setCancelled(true);
+		} else if(menu == InventoryManager.Menu.Kind.RECIPES) {
 			ItemStack i = e.getCurrentItem();
 			if(i == null) return;
 			ItemMeta m = i.getItemMeta();
@@ -411,17 +405,17 @@ public class CraftingManager implements Listener{
 			CraftingRecipe recipe = RecipeLoader.getByString(m.getPersistentDataContainer().get(key, PersistentDataType.STRING));
 			if (recipe.hasPermissionNamespace()
 					&& !ProfessionPermissions.hasAnyNamespacePerm(p, recipe.getPermissionNamespace())) {
-				p.sendMessage(ProfessionPermissions.missingNamespaceMessage(recipe.getPermissionNamespace()));
+				ProfessionPermissions.tellMissingNamespace(p, recipe.getPermissionNamespace());
 				return;
 			}
 			CraftingStation station = currentStation.get(p);
 			p.closeInventory();
 			if(station.hasRecipe()) {
-				p.sendMessage("§cStation already has a recipe selected");
+				Texts.send(p, "station.has-recipe");
 				return;
 			}
 			station.setRecipe(recipe);
-			p.sendMessage("§aRecipe "+recipe.getCleanedName()+ " §aselected!");
+			Texts.send(p, "station.selected", Texts.name("recipe", recipe.getCleanedName()));
 			p.getWorld().playSound(station.getLoc(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
 			return;
 		}

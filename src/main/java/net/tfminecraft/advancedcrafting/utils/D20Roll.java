@@ -9,6 +9,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import net.Indyuce.mmocore.api.player.PlayerData;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
  * The forging craft roll, made when an imperfect piece is finished: a d20 plus a modifier from the player's base
@@ -62,11 +64,16 @@ public final class D20Roll {
 		return isCritical() || (!isFumble() && getTotal() >= dc);
 	}
 
-	/** How the roll reads in chat, e.g. "15 (+2) = 17". */
-	public String describe() {
-		if (isCritical()) return "§6Natural 20!";
-		if (isFumble()) return "§cNatural 1!";
-		return "§e" + natural + " §7(" + (modifier >= 0 ? "+" : "") + modifier + ") = §e" + getTotal();
+	/** Shows the roll in chat, e.g. "15 (+2) = 17". */
+	public void tell(Player player) {
+		if (isCritical()) {
+			Texts.send(player, "result.roll-best");
+		} else if (isFumble()) {
+			Texts.send(player, "result.roll-worst");
+		} else {
+			Texts.send(player, "result.roll", Arg.text("natural", natural),
+					Arg.text("modifier", (modifier >= 0 ? "+" : "") + modifier), Arg.text("total", getTotal()));
+		}
 	}
 
 	public static int modifierFor(Player player, String attributeId) {
