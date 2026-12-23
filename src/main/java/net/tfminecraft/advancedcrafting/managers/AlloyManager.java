@@ -23,6 +23,7 @@ import io.lumine.mythic.lib.api.item.NBTItem;
 import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.BlockAPI;
 import net.tfminecraft.tlibs.objects.api.subapi.StringFormatter;
+import net.tfminecraft.tlibs.feedback.Arg;
 import net.tfminecraft.advancedcrafting.AdvancedCrafting;
 import net.tfminecraft.advancedcrafting.cache.Cache;
 import net.tfminecraft.advancedcrafting.database.AlloyDatabase;
@@ -35,6 +36,7 @@ import net.tfminecraft.advancedcrafting.objects.alloys.NamableAlloy;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
 import net.tfminecraft.advancedcrafting.utils.ProfessionPermissions;
 import net.tfminecraft.advancedcrafting.lifecycle.CraftLifecycle;
+import net.tfminecraft.advancedcrafting.Texts;
 
 public class AlloyManager implements Listener{
 	
@@ -99,7 +101,7 @@ public class AlloyManager implements Listener{
 			public void run() {
 				for(Map.Entry<Player, NamableAlloy> entry : ((HashMap<Player, NamableAlloy>) naming.clone()).entrySet()) {
 					if(entry.getValue().tick()) {
-						entry.getKey().sendMessage("§cNaming timed out.");
+						Texts.send(entry.getKey(), "naming.timed-out");
 						naming.remove(entry.getKey());
 					}
 				}
@@ -134,17 +136,16 @@ public class AlloyManager implements Listener{
 		ItemStack i = p.getInventory().getItemInMainHand();
 		CraftStack cs = new CraftStack(i);
 		if(!cs.isIngredient()) {
-			p.sendMessage("§cThis item is not an ingredient");
+			Texts.send(p, "alloy-forge.not-an-ingredient");
 			return;
 		}
 		Ingredient ing = cs.getIngredient();
 		if (ing == null) {
-			p.sendMessage("§cThis ingredient is no longer configured.");
+			Texts.send(p, "alloy-forge.not-configured");
 			return;
 		}
 		if (!ProfessionPermissions.canUseIngredient(p, ing)) {
-			p.sendMessage(ProfessionPermissions.missingIngredientPermissionMessage(
-					ing.getIngredientData().getPermission()));
+			ProfessionPermissions.tellMissingIngredientPermission(p, ing.getIngredientData().getPermission());
 			return;
 		}
 		AlloyStation station = null;
@@ -156,20 +157,24 @@ public class AlloyManager implements Listener{
 		}
 		StationFeedback fb = station.addIngredient(ing);
 		if(fb.equals(StationFeedback.EXISTS)) {
-			p.sendMessage("§cThis ingredient is already part of the recipe");
+			Texts.send(p, "alloy-forge.already-added");
 			return;
 		} else if(fb.equals(StationFeedback.CAPACITY)) {
-			p.sendMessage("§cThe alloy forge cannot fit any more ingredients");
+			Texts.send(p, "alloy-forge.full");
 			return;
 		} else if(fb.equals(StationFeedback.WRONG_BASE)) {
-			p.sendMessage("§cThis ingredient cannot be used as the base");
+			Texts.send(p, "alloy-forge.not-a-base");
 			return;
 		} else if(fb.equals(StationFeedback.INCOMPATIBLE_TYPE)) {
-			p.sendMessage("§cA §f"+station.getBaseItem().getIngredientData().getType().getName()+" §cbase cannot be mixed with a §f"+ing.getIngredientData().getType().getName()+" §ccatalyst");
+			Texts.send(p, "alloy-forge.cannot-mix",
+					Texts.name("base", station.getBaseItem().getIngredientData().getType().getName()),
+					Texts.name("catalyst", ing.getIngredientData().getType().getName()));
 			return;
 		}
 		p.getWorld().playSound(station.getLocation(), Sound.BLOCK_ANVIL_HIT, 1f, 1f);
-		p.sendTitle("§aAdded "+i.getItemMeta().getDisplayName(), station.getStatus(), 5, 30, 5);
+		// The base is always in by now: the first ingredient becomes it.
+		Texts.send(p, "alloy-forge.added", Texts.name("item", i.getItemMeta().getDisplayName()),
+				Arg.text("base", 1), Arg.text("catalysts", station.getCatalysts().size()));
 		i.setAmount(i.getAmount()-1);
 	}
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons. This path mutates the existing ItemStack; replacing it would change aliases held by callers.
@@ -181,13 +186,12 @@ public class AlloyManager implements Listener{
 		if(!hasStation(b.getLocation())) return;
 		AlloyStation station = get(b.getLocation());
 		if(station.getIngredients().size() < 2) {
-			p.sendMessage("§cYou need at least 2 ingredients to make an alloy");
+			Texts.send(p, "alloy-forge.too-few-ingredients");
 			return;
 		}
 		for (Ingredient ingredient : station.getIngredients()) {
 			if (!ProfessionPermissions.canUseIngredient(p, ingredient)) {
-				p.sendMessage(ProfessionPermissions.missingIngredientPermissionMessage(
-						ingredient.getIngredientData().getPermission()));
+				ProfessionPermissions.tellMissingIngredientPermission(p, ingredient.getIngredientData().getPermission());
 				return;
 			}
 		}
@@ -197,8 +201,8 @@ public class AlloyManager implements Listener{
 		p.getInventory().getItemInMainHand().setType(Material.BUCKET);
 		removeStation(station);
 		if(alloy != null) {
-			p.sendTitle(StringFormatter.formatHex("#d1743fNew Alloy"), StringFormatter.formatHex("#b0a996Use #36e3a4/alloy name #b0a996to name it!"), 10, 80, 10);
-			p.sendMessage("§cThe naming prompt times out in 60 seconds.");
+			Texts.send(p, "naming.discovered");
+			Texts.send(p, "naming.time-limit");
 			naming.put(p, alloy);
 		}
 	}
@@ -207,11 +211,11 @@ public class AlloyManager implements Listener{
 	@SuppressWarnings("deprecation")
 	public void nameAlloy(Player p, String s) {
 		if(!naming.containsKey(p)) {
-			p.sendMessage("§cYou have no alloy to name");
+			Texts.send(p, "naming.nothing-to-name");
 			return;
 		}
 		if (!s.matches("[a-zA-Z_]+")) {
-			p.sendMessage("§cName can only contain letters (A–Z) and underscores (_).");
+			Texts.send(p, "naming.not-allowed");
 			return;
 		}
 		String name = StringFormatter.formatHex(new String(s).replace("_", " "));
@@ -220,7 +224,7 @@ public class AlloyManager implements Listener{
 		String id = StringFormatter.clean(s).toLowerCase(java.util.Locale.ROOT);
 		Alloy existing = getAlloyById(id);
 		if (existing != null && existing != alloy.getAlloy()) {
-			p.sendMessage("§cAn alloy with that name already exists.");
+			Texts.send(p, "naming.taken");
 			return;
 		}
 		removeAlloy(oldId);
@@ -238,10 +242,10 @@ public class AlloyManager implements Listener{
 		i.setType(newItem.getType());
 		i.setItemMeta(newItem.getItemMeta());
 		AlloyDatabase db = new AlloyDatabase();
-		p.sendMessage(alloy.getAlloy().getId());
+		Texts.send(p, "naming.saved-as", Arg.text("id", alloy.getAlloy().getId()));
 		db.editAlloy(alloy.getAlloy(), oldId);
 		p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
-		p.sendMessage("§aNamed the new alloy "+name);
+		Texts.send(p, "naming.named", Arg.text("alloy", name));
 		addAlloy(alloy.getAlloy());
 		CraftLifecycle.fireAlloyOutcome(p, alloy.getAlloy().getId());
 		naming.remove(p);

@@ -19,6 +19,7 @@ import io.lumine.mythic.lib.api.item.NBTItem;
 import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.ItemAPI;
 import net.tfminecraft.tlibs.objects.utils.IntCounter;
+import net.tfminecraft.tlibs.feedback.Arg;
 import net.Indyuce.mmoitems.ItemStats;
 import net.Indyuce.mmoitems.api.item.mmoitem.LiveMMOItem;
 import net.Indyuce.mmoitems.api.item.mmoitem.MMOItem;
@@ -55,6 +56,7 @@ import net.tfminecraft.advancedcrafting.utils.ModelApplier;
 import net.tfminecraft.advancedcrafting.utils.ModelSchemeResolver;
 import net.tfminecraft.advancedcrafting.utils.ProfessionPermissions;
 import net.tfminecraft.advancedcrafting.lifecycle.CraftLifecycle;
+import net.tfminecraft.advancedcrafting.Texts;
 
 public class CraftingStation {
 	private Location loc;
@@ -192,8 +194,7 @@ public class CraftingStation {
 			Ingredient ing = c.getIngredient();
 			if (ing == null) return StationFeedback.NOT_INGREDIENT;
 			if (!ProfessionPermissions.canUseIngredient(p, ing)) {
-				p.sendMessage(ProfessionPermissions.missingIngredientPermissionMessage(
-						ing.getIngredientData().getPermission()));
+				ProfessionPermissions.tellMissingIngredientPermission(p, ing.getIngredientData().getPermission());
 				return StationFeedback.NO_PERMS;
 			}
 			key = "ingredient."+ing.getId();
@@ -206,8 +207,7 @@ public class CraftingStation {
 			if (a == null) return StationFeedback.NOT_INGREDIENT;
 			// An alloy needs the same Smith perk as its base; alloys without a known base stay usable.
 			if (!ProfessionPermissions.canUseAlloy(p, a)) {
-				p.sendMessage(ProfessionPermissions.missingIngredientPermissionMessage(
-						ProfessionPermissions.alloyPermission(a)));
+				ProfessionPermissions.tellMissingIngredientPermission(p, ProfessionPermissions.alloyPermission(a));
 				return StationFeedback.NO_PERMS;
 			}
 			key = "alloy."+a.getId();
@@ -217,7 +217,7 @@ public class CraftingStation {
 		}
 		if (materialTier > 0 && recipe.hasPermissionNamespace()
 				&& !ProfessionPermissions.hasExactTierPerm(p, recipe.getPermissionNamespace(), materialTier)) {
-			p.sendMessage(ProfessionPermissions.missingExactTierMessage(recipe.getPermissionNamespace(), materialTier));
+			ProfessionPermissions.tellMissingExactTier(p, recipe.getPermissionNamespace(), materialTier);
 			return StationFeedback.NO_PERMS;
 		}
 		if(!recipe.getRecipe().containsKey(type.getId())) {
@@ -248,34 +248,34 @@ public class CraftingStation {
 				hitTypes.put(h.getType(), counter);
 			}
 		}
-		p.sendTitle("§aAdded "+name, type.getName() + " §e"+types.get(type).getCurrent()+"/"+types.get(type).getNeeded(), 5, 20, 5);
+		Texts.send(p, "station.added", Texts.name("item", name), Texts.name("material", type.getName()),
+				Arg.text("current", types.get(type).getCurrent()), Arg.text("needed", types.get(type).getNeeded()));
 		p.getInventory().getItemInMainHand().setAmount(p.getInventory().getItemInMainHand().getAmount()-1);
 		return StationFeedback.SUCCESS;
 	}
 	
 	/**
-	 * Lines the branding tool shows on right-click: the recipe, the material groups still to fill and the hits done.
+	 * What the branding tool shows on right-click: the recipe, the material groups still to fill and the hits done.
 	 * Players have to find the hits themselves, so every hit is listed with only what was done, never what is needed.
 	 */
-	public List<String> getStatusLines() {
-		List<String> lines = new ArrayList<>();
-		lines.add("§7Recipe: " + recipe.getCleanedName());
+	public void sendStatus(Player p) {
+		Texts.send(p, "status.recipe", Texts.name("recipe", recipe.getCleanedName()));
 		for (Map.Entry<IngredientType, IntCounter> e : types.entrySet()) {
 			if (e.getKey() == null) continue;
-			lines.add(e.getKey().getName() + "§7: §e" + e.getValue().getCurrent() + "/" + e.getValue().getNeeded());
+			Texts.send(p, "status.material", Texts.name("material", e.getKey().getName()),
+					Arg.text("current", e.getValue().getCurrent()), Arg.text("needed", e.getValue().getNeeded()));
 		}
-		lines.add("§7Hits done:");
+		Texts.send(p, "status.hits");
 		int total = 0;
 		for (CraftingHit h : HitLoader.get().values()) {
 			IntCounter c = hits.get(h);
 			int done = c == null ? 0 : c.getCurrent();
 			total += done;
-			lines.add(h.getName() + "§7: §e" + done);
+			Texts.send(p, "status.hit", Texts.name("hit", h.getName()), Arg.text("hits", done));
 		}
-		lines.add("§7Total: §e" + total);
-		lines.add("§7Left-click branding to finish");
-		lines.add("§cSHIFT + LEFT CLICK with the branding tool to cancel the project!");
-		return lines;
+		Texts.send(p, "status.total", Arg.text("hits", total));
+		Texts.send(p, "status.how-to-finish");
+		Texts.send(p, "status.how-to-cancel");
 	}
 
 	public boolean hasAllMaterials(Player p) {
@@ -359,7 +359,8 @@ public class CraftingStation {
 			IntCounter c = types.get(t);
 			if(!c.isEqual()) {
 				complete = false;
-				p.sendMessage("§cYou only have "+c.getCurrent()+" out of "+c.getNeeded() + " " +t.getName()+ "§c items.");
+				Texts.send(p, "station.material-missing", Arg.text("current", c.getCurrent()),
+						Arg.text("needed", c.getNeeded()), Texts.name("material", t.getName()));
 			}
 		}
 		return complete;
@@ -466,17 +467,17 @@ public class CraftingStation {
             mmo.setStatHistory(ItemStats.NAME, hist);
         }
 		double percentage = forcedQualityPercent != null ? forcedQualityPercent : calculatePercentage();
-		String clue = forcedQualityPercent == null ? HitClue.clueFor(hits) : null;
+		HitClue clue = forcedQualityPercent == null ? HitClue.clueFor(hits) : null;
 		// The Hits % is rounded, so a big piece a hit off can read 100%. Only exact hits make a Masterwork.
 		if (clue != null && percentage >= 100) percentage = 99;
 		Quality q = getQuality(percentage);
-		p.sendMessage("Hit Percentage: §e"+percentage+"%");
-		p.sendMessage("Quality: "+q.getName());
+		Texts.send(p, "result.hit-percentage", Arg.text("percent", percentage));
+		Texts.send(p, "result.quality", Texts.name("quality", q.getName()));
 		if (forcedQualityPercent == null && percentage < 100) {
 			// The craft roll never changes the piece. Meeting the DC earns a hint about the hit closest to right.
 			D20Roll roll = D20Roll.roll(p);
-			p.sendMessage("Craft roll: " + roll.describe());
-			p.sendMessage(clue != null && roll.meets(D20Roll.clueDc) ? clue : HitClue.NO_CLUE);
+			roll.tell(p);
+			(clue != null && roll.meets(D20Roll.clueDc) ? clue : HitClue.NONE).tell(p);
 		}
 		List<String> sockets = new ArrayList<String>();
 		SocketGroup socketGroup = SocketGroupLoader.getByString(recipe.getSocketGroupId());
@@ -535,8 +536,6 @@ public class CraftingStation {
 		
 	}
 	
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private void addHit(Player p, CraftingHit hit) {
 		if(hits.containsKey(hit)) {
 			hits.get(hit).increaseCurrent(1);
@@ -546,7 +545,9 @@ public class CraftingStation {
 			hits.put(hit, counter);
 		}
 		hitTypes.get(hit.getType()).increaseCurrent(1);
-		p.sendTitle("§a+1 "+hit.getName(), hit.getType().getName() + " hits: "+hitTypes.get(hit.getType()).getCurrent()+"/"+hitTypes.get(hit.getType()).getNeeded(), 5, 20, 5);
+		Texts.send(p, "station.worked", Texts.name("hit", hit.getName()), Texts.name("group", hit.getType().getName()),
+				Arg.text("current", hitTypes.get(hit.getType()).getCurrent()),
+				Arg.text("needed", hitTypes.get(hit.getType()).getNeeded()));
 		CraftLifecycle.fireSmithingHit(p, hit.getId());
 	}
 

@@ -11,11 +11,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.persistence.PersistentDataType;
 
 import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.ItemAPI;
-import net.tfminecraft.tlibs.objects.api.subapi.StringFormatter;
+import net.tfminecraft.tlibs.feedback.Arg;
 import net.tfminecraft.advancedcrafting.AdvancedCrafting;
 import net.tfminecraft.advancedcrafting.loaders.CategoryLoader;
 import net.tfminecraft.advancedcrafting.loaders.StatTemplateLoader;
@@ -28,15 +30,38 @@ import net.tfminecraft.advancedcrafting.objects.stats.StatTemplate;
 import net.tfminecraft.advancedcrafting.utils.StatTemplateMath;
 import net.tfminecraft.advancedcrafting.utils.TierBonusCalculator;
 import net.tfminecraft.advancedcrafting.utils.TierBonusCalculator.TierSource;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.kyori.adventure.text.Component;
 
 
 public class InventoryManager {
-	public static final String STAT_PREVIEW_TITLE = "§7Stat Preview";
+	/** Marks this plugin's menus, so clicks in them are recognised whatever their titles say. */
+	static final class Menu implements InventoryHolder {
+		enum Kind { CATEGORIES, RECIPES, STAT_PREVIEW }
+
+		private final Kind kind;
+		private final Inventory inventory;
+
+		Menu(Kind kind, int size, String title) {
+			this.kind = kind;
+			this.inventory = AdvancedCrafting.plugin.getServer().createInventory(this, size, Texts.title(title));
+		}
+
+		@Override
+		public Inventory getInventory() {
+			return inventory;
+		}
+
+		/** Which of this plugin's menus is open, or null for any other inventory. */
+		static Kind kindOf(InventoryView view) {
+			return view.getTopInventory().getHolder(false) instanceof Menu menu ? menu.kind : null;
+		}
+	}
 
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
 	@SuppressWarnings("deprecation")
 	public void categoryView(Player p) {
-		Inventory i = AdvancedCrafting.plugin.getServer().createInventory(null, 27, "§7Select Category");
+		Inventory i = new Menu(Menu.Kind.CATEGORIES, 27, "menu.categories").getInventory();
 		int x = 0;
 		for(String key : CategoryLoader.get().keySet()) {
 			i.setItem(x, getCategoryItem(CategoryLoader.getByString(key)));
@@ -58,7 +83,7 @@ public class InventoryManager {
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
 	@SuppressWarnings("deprecation")
 	public void recipeView(Player p, RecipeCategory c) {
-		Inventory i = AdvancedCrafting.plugin.getServer().createInventory(null, 27, "§7Select Recipe");
+		Inventory i = new Menu(Menu.Kind.RECIPES, 27, "menu.recipes").getInventory();
 		int x = 0;
 		for(CraftingRecipe recipe : c.getRecipes()) {
 			i.setItem(x, getRecipeItem(recipe));
@@ -93,11 +118,11 @@ public class InventoryManager {
 			}
 		}
 		if (count == 0) {
-			p.sendMessage("§cThis item has no stats matching any template.");
+			Texts.send(p, "menu.no-stats");
 			return;
 		}
 		int size = Math.min(54, Math.max(9, ((count + 8) / 9) * 9));
-		Inventory i = AdvancedCrafting.plugin.getServer().createInventory(null, size, STAT_PREVIEW_TITLE);
+		Inventory i = new Menu(Menu.Kind.STAT_PREVIEW, size, "menu.stat-preview").getInventory();
 		int slot = 0;
 		for (StatTemplate template : StatTemplateLoader.getAll()) {
 			StatData shown = TierBonusCalculator.withBonus(source, template, tier);
@@ -132,9 +157,7 @@ public class InventoryManager {
 				? icon.clone() : new ItemStack(Material.BARRIER, 1);
 		ItemMeta meta = item.getItemMeta();
 		meta.setDisplayName(template.getName());
-		List<String> lore = new ArrayList<>();
-		lore.addAll(StatTemplateMath.getPreviewLines(source, template));
-		meta.setLore(lore);
+		meta.lore(StatTemplateMath.getPreviewLines(source, template));
 		item.setItemMeta(meta);
 		return item;
 	}
@@ -146,9 +169,7 @@ public class InventoryManager {
 		if(c.getRecipes().size() == 0) {
 			ItemMeta m = i.getItemMeta();
 			m.setDisplayName(c.getName());
-			List<String> lore = new ArrayList<>();
-			lore.add("§7No entries");
-			m.setLore(lore);
+			m.lore(Texts.lore(Texts.get("menu.category-empty")));
 			i.setItemMeta(m);
 			return i;
 		}
@@ -162,17 +183,13 @@ public class InventoryManager {
 			LegacyModelData.set(m, LegacyModelData.get(template.getItemMeta()));
 		}
 		m.setDisplayName(c.getName());
-		List<String> lore = new ArrayList<>();
-		lore.add(StringFormatter.formatHex("#e0e677"+c.getRecipes().size()+" #b2db93Entries"));
-		m.setLore(lore);
+		m.lore(Texts.lore(Texts.get("menu.category-size", Arg.text("count", c.getRecipes().size()))));
 		NamespacedKey key = new NamespacedKey(AdvancedCrafting.plugin, "ac_category");
 		m.getPersistentDataContainer().set(key, PersistentDataType.STRING, c.getId());
 		i.setItemMeta(m);
 		return i;
 	}
 	
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private ItemStack getRecipeItem(CraftingRecipe r) {
 		ItemStack fallback = new ItemStack(Material.BARRIER, 1);
 		ItemAPI api = TLibs.getItemAPI();
@@ -186,14 +203,14 @@ public class InventoryManager {
 		if (m == null) {
 			return fallback;
 		}
-		m.setDisplayName("§7" + r.getCleanedName());
-		List<String> lore = new ArrayList<>();
-		lore.add(StringFormatter.formatHex("#d1a566Recipe:"));
+		m.displayName(Texts.get("menu.recipe-name", Texts.name("recipe", r.getCleanedName())).item());
+		List<Component> lore = new ArrayList<>(Texts.lore(Texts.get("menu.recipe-needs")));
 		for (String s : r.getRecipe().keySet()) {
 			IngredientType t = TypeLoader.getIngredientTypeByString(s);
-			lore.add(StringFormatter.formatHex(t.getName() + "§7: #6dd695x" + r.getRecipe().get(s)));
+			lore.addAll(Texts.lore(Texts.get("menu.recipe-material", Texts.name("material", t.getName()),
+					Arg.text("amount", r.getRecipe().get(s)))));
 		}
-		m.setLore(lore);
+		m.lore(lore);
 		NamespacedKey key = new NamespacedKey(AdvancedCrafting.plugin, "ac_recipe");
 		m.getPersistentDataContainer().set(key, PersistentDataType.STRING, r.getId());
 		i.setItemMeta(m);

@@ -76,14 +76,14 @@ class AlloyManagerCoverageTest extends CoverageSupport {
         .thenReturn(false);
     p.getInventory().setItemInMainHand(new ItemStack(Material.PAPER));
     m.addIngredient(event(p, b));
-    assertTrue(p.nextMessage().contains("not an ingredient"));
+    assertTrue(next(p).contains("not an ingredient"));
     var base = ingredient("iron", "base: true\npermission: smith");
     p.getInventory().setItemInMainHand(base.build());
     m.addIngredient(event(p, b));
     assertFalse(m.hasStation(b.getLocation()));
     clearCooldown(m);
     m.addIngredient(event(p, b));
-    assertTrue(p.nextMessage().contains("not skilled enough"));
+    assertTrue(next(p).contains("not skilled enough"));
     p.setOp(true);
     clearCooldown(m);
     p.getInventory().setItemInMainHand(base.build());
@@ -179,7 +179,7 @@ class AlloyManagerCoverageTest extends CoverageSupport {
     var m = new AlloyManager();
     var p = server.addPlayer();
     m.nameAlloy(p, "new");
-    assertTrue(p.nextMessage().contains("no alloy"));
+    assertTrue(next(p).contains("no alloy"));
     var base = ingredient("iron", "base: true");
     var alloy =
         spy(new Alloy("old", "Old", new AlloyData(base, new StatData(), new HashMap<>(), null)));

@@ -1,6 +1,7 @@
 package net.tfminecraft.advancedcrafting.utils;
 
 import org.bukkit.command.CommandSender;
+import net.tfminecraft.advancedcrafting.Texts;
 
 public final class AdminPermissions {
 	public static final String PERMISSION = "advancedcrafting.admin";
@@ -12,7 +13,7 @@ public final class AdminPermissions {
 		if (sender.hasPermission(PERMISSION)) {
 			return true;
 		}
-		sender.sendMessage("§cNo permission.");
+		Texts.send(sender, "command.no-permission");
 		return false;
 	}
 }

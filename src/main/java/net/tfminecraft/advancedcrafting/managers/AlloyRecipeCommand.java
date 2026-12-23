@@ -12,8 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.tfminecraft.advancedcrafting.AdvancedCrafting;
 import net.tfminecraft.advancedcrafting.lifecycle.KnownAlloyRecipes;
 import net.tfminecraft.advancedcrafting.loaders.IngredientLoader;
@@ -21,6 +20,8 @@ import net.tfminecraft.advancedcrafting.objects.alloys.Alloy;
 import net.tfminecraft.advancedcrafting.objects.data.AlloyRecipe;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
 import net.tfminecraft.advancedcrafting.utils.AcItemTags;
+import net.tfminecraft.advancedcrafting.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
  * {@code /alloy recipes} and {@code /alloy recipe [name]}: the base and catalysts of the alloys a
@@ -28,27 +29,23 @@ import net.tfminecraft.advancedcrafting.utils.AcItemTags;
  * player has not forged gets the same reply whether or not it exists, so names can't be probed.
  */
 final class AlloyRecipeCommand {
-	private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
-
 	/** {@code /alloy recipes}: every alloy this account has forged, each name clickable. */
 	void list(Player p) {
 		List<Alloy> known = knownAlloys(p);
 		if (known.isEmpty()) {
-			p.sendMessage("§7You haven't forged any alloys yet. Forge one to keep its recipe here.");
+			Texts.send(p, "recipes.none-known");
 			return;
 		}
-		p.sendMessage("§6Alloys you have forged §7(" + known.size() + ")§6, click one for its recipe:");
-		Component line = Component.empty();
-		for (int i = 0; i < known.size(); i++) {
-			Alloy alloy = known.get(i);
-			if (i > 0) {
-				line = line.append(Component.text(", ", NamedTextColor.GRAY));
-			}
-			line = line.append(LEGACY.deserialize(alloy.getName())
+		Texts.send(p, "recipes.known", Arg.text("count", known.size()));
+		// Added here and not with tags in the text, so nothing in a name can end up in a click or a hover.
+		Component hover = Texts.get("recipes.hover").component();
+		List<Component> names = new ArrayList<>();
+		for (Alloy alloy : known) {
+			names.add(Texts.name(alloy.getName())
 					.clickEvent(ClickEvent.runCommand("/alloy recipe " + alloy.getId()))
-					.hoverEvent(HoverEvent.showText(Component.text("Show the recipe", NamedTextColor.GRAY))));
+					.hoverEvent(HoverEvent.showText(hover)));
 		}
-		p.sendMessage(line);
+		Texts.send(p, "recipes.known-alloys", Arg.component("alloys", list(names)));
 	}
 
 	/** {@code /alloy recipe [name]}: the named alloy, or the alloy in the main hand. */
@@ -61,7 +58,7 @@ final class AlloyRecipeCommand {
 		String id = typed.replace(' ', '_').toLowerCase(Locale.ROOT);
 		Alloy alloy = AlloyManager.getAlloyById(id);
 		if (alloy == null || !knows(p, alloy)) {
-			p.sendMessage("§cYou don't know the recipe for §f" + typed + "§c.");
+			Texts.send(p, "recipes.unknown", Arg.text("alloy", typed));
 			return;
 		}
 		sendRecipe(p, alloy);
@@ -70,13 +67,16 @@ final class AlloyRecipeCommand {
 	private void showHeld(Player p) {
 		ItemStack held = p.getInventory().getItemInMainHand();
 		if (AcItemTags.getKind(held) != AcItemTags.Kind.ALLOY) {
-			p.sendMessage("§cHold an alloy, or use §f/alloy recipe <name>§c. §f/alloy recipes §clists the ones you know.");
+			Texts.send(p, "recipes.hold-an-alloy");
 			return;
 		}
 		Alloy alloy = AlloyManager.getAlloyById(AcItemTags.getId(held));
 		if (alloy == null || !knows(p, alloy)) {
-			String name = held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : "this alloy";
-			p.sendMessage("§cYou don't know the recipe for §f" + name + "§c. Forge it yourself to learn it.");
+			if (held.getItemMeta().hasDisplayName()) {
+				Texts.send(p, "recipes.unknown-held", Texts.name("alloy", held.getItemMeta().getDisplayName()));
+			} else {
+				Texts.send(p, "recipes.unknown-held-unnamed");
+			}
 			return;
 		}
 		sendRecipe(p, alloy);
@@ -88,17 +88,25 @@ final class AlloyRecipeCommand {
 		// The forge reads this index, so a combo that now makes something else must not be shown.
 		String result = AdvancedCrafting.getAlloyRecipeStore().getResultByCombo(recipe.comboKey());
 		if (!alloy.getId().equalsIgnoreCase(result)) {
-			p.sendMessage("§cThat recipe no longer makes §f" + alloy.getName() + "§c.");
+			Texts.send(p, "recipes.outdated", Texts.name("alloy", alloy.getName()));
 			return;
 		}
-		p.sendMessage("§6Recipe for §r" + alloy.getName());
-		p.sendMessage("§7Base: §r" + ingredientName(recipe.getBaseId()));
-		List<String> catalysts = new ArrayList<>();
+		Texts.send(p, "recipes.recipe", Texts.name("alloy", alloy.getName()));
+		Texts.send(p, "recipes.base", Texts.name("ingredient", ingredientName(recipe.getBaseId())));
+		List<Component> catalysts = new ArrayList<>();
 		for (String id : recipe.getCatalystIds()) {
-			catalysts.add(ingredientName(id));
+			catalysts.add(Texts.name(ingredientName(id)));
 		}
-		p.sendMessage("§7Catalysts: §r" + (catalysts.isEmpty() ? "§fnone" : String.join("§7, §r", catalysts)));
-		p.sendMessage("§8Add the base to an alloy forge first, then the catalysts in any order.");
+		if (catalysts.isEmpty()) {
+			Texts.send(p, "recipes.no-catalysts");
+		} else {
+			Texts.send(p, "recipes.catalysts", Arg.component("ingredients", list(catalysts)));
+		}
+		Texts.send(p, "recipes.how-to-forge");
+	}
+
+	private static Component list(List<Component> names) {
+		return Component.join(JoinConfiguration.separator(Texts.get("recipes.separator").component()), names);
 	}
 
 	/** Tab completion for {@code /alloy recipe}: only alloys this player has forged. */

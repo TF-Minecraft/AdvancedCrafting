@@ -30,7 +30,7 @@ class FormatterCoverageTest extends CoverageSupport {
   void craftInspectorReportsRecipeInputsAndRevisionChanges() throws Exception {
     var p = server.addPlayer();
     CraftInspectFormatter.send(p);
-    assertTrue(p.nextMessage().contains("Hold"));
+    assertTrue(next(p).contains("Hold"));
     var iron = ingredient("iron", "");
     iron.setRevision(2);
     var alloy =
@@ -48,7 +48,7 @@ class FormatterCoverageTest extends CoverageSupport {
     var item = new ItemStack(Material.IRON_SWORD);
     provenance.applyTo(item);
     CraftInspectFormatter.send(p, item);
-    assertTrue(p.nextMessage().contains("Craft inspect"));
+    assertTrue(next(p).contains("Craft inspect"));
     var recipe = recipe("");
     RecipeLoader.map.put("sword", recipe);
     provenance.syncInputRevisions();
@@ -56,10 +56,10 @@ class FormatterCoverageTest extends CoverageSupport {
     CraftInspectFormatter.send(p, item);
     var messages = new ArrayList<String>();
     String msg;
-    while ((msg = p.nextMessage()) != null) messages.add(msg);
+    while ((msg = next(p)) != null) messages.add(msg);
     assertTrue(messages.stream().anyMatch(s -> s.contains("(unknown)")));
     assertTrue(messages.stream().anyMatch(s -> s.contains("(Sword)")));
-    assertTrue(messages.stream().anyMatch(s -> s.contains("Outdated: §aNo")));
+    assertTrue(messages.stream().anyMatch(s -> s.contains("Outdated: No")));
     assertTrue(messages.stream().anyMatch(s -> s.contains("live 2")));
   }
 
@@ -68,7 +68,7 @@ class FormatterCoverageTest extends CoverageSupport {
     var store = store();
     var p = server.addPlayer();
     AlloyInfoFormatter.send(p, "MISSING");
-    assertTrue(p.nextMessage().contains("Unknown alloy"));
+    assertTrue(next(p).contains("Unknown alloy"));
     var iron = ingredient("iron", "");
     var data = new AlloyData(iron, new StatData(), new HashMap<>(), null);
     var alloy = new Alloy("bronze", "Bronze", data);
@@ -90,12 +90,12 @@ class FormatterCoverageTest extends CoverageSupport {
     AlloyInfoFormatter.send(p, "bronze");
     var messages = new ArrayList<String>();
     String msg;
-    while ((msg = p.nextMessage()) != null) messages.add(msg);
+    while ((msg = next(p)) != null) messages.add(msg);
     assertTrue(messages.stream().anyMatch(s -> s.contains("not set")));
     assertTrue(messages.stream().anyMatch(s -> s.contains("no row")));
     assertTrue(messages.stream().anyMatch(s -> s.contains("mismatch")));
     assertTrue(messages.stream().anyMatch(s -> s.contains("this alloy")));
-    assertTrue(messages.stream().anyMatch(s -> s.contains("2 §7more")));
+    assertTrue(messages.stream().anyMatch(s -> s.contains("2 more")));
     Files.createDirectories(temp.resolve("data/alloys"));
     data.setRecipe(null);
     Path file = temp.resolve("data/alloys/bronze.json");
@@ -121,16 +121,17 @@ class FormatterCoverageTest extends CoverageSupport {
     var store = store();
     var sender = mock(CommandSender.class);
     AlloyRecipeSync.run(sender, false);
-    verify(sender).sendMessage("§cAlloys folder not found.");
+    assertEquals(List.of("Alloys folder not found."), rest(sender));
     var root = temp.resolve("data/alloys");
     Files.createDirectories(root.getParent());
     Files.writeString(root, "file");
     AlloyRecipeSync.run(sender, false);
-    verify(sender).sendMessage("§cCould not read alloys folder.");
+    assertEquals(List.of("Could not read alloys folder."), rest(sender));
     Files.delete(root);
     Files.createDirectories(root);
     AlloyRecipeSync.run(sender, false);
-    verify(sender).sendMessage("§a[AC] No recipe issues found.");
+    assertEquals(
+        List.of("Alloy recipe sync: checked 0 JSON recipe(s).", "No recipe issues found."), rest(sender));
     Files.createDirectory(root.resolve("dir"));
     Files.writeString(root.resolve("ignored.txt"), "ignored");
     Files.writeString(root.resolve("bad.json"), "bad");
@@ -156,7 +157,20 @@ class FormatterCoverageTest extends CoverageSupport {
     AlloyRecipeSync.run(sender, true);
     assertNotEquals("wrong", store.getResultByCombo("iron|zinc"));
     assertEquals("bronze", store.getResultByCombo("iron"));
-    verify(sender, atLeastOnce()).sendMessage(contains("issue(s)"));
-    verify(sender).sendMessage(contains("Repaired"));
+    var report = rest(sender);
+    for (String line :
+        List.of(
+            "Alloy none has no recipe block in JSON.",
+            "Alloy bronze has multiple different recipes across JSON files.",
+            "DB mismatch for combo iron|zinc: JSON says",
+            "Missing DB row for bronze (combo iron).",
+            "DB recipe for bronze does not match JSON recipe.",
+            "Failed to read bad.json: ",
+            "recipes pointing to alloy bronze.",
+            "has no matching recipe in any alloy JSON.",
+            "issue(s):",
+            "Repaired ",
+            "Run /ac sync recipes repair"))
+      assertTrue(report.stream().anyMatch(s -> s.contains(line)), line + " in " + report);
   }
 }

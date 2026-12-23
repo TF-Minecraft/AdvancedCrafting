@@ -205,6 +205,6 @@ class TierBonusTest extends CoverageSupport {
     var lore = p.getOpenInventory().getTopInventory().getItem(0).getItemMeta().getLore();
     assertTrue(lore.getFirst().contains("+0.25"), lore.toString());
     menu.templatePreviewView(p, source, new TierSource("leather", 2));
-    assertTrue(p.nextMessage().contains("no stats"));
+    assertTrue(next(p).contains("no stats"));
   }
 }

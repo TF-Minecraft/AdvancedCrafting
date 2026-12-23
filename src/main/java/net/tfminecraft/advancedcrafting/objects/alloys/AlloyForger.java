@@ -24,6 +24,7 @@ import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
 import net.tfminecraft.advancedcrafting.objects.stats.StatModifier;
 import net.tfminecraft.advancedcrafting.lifecycle.CraftLifecycle;
 import net.tfminecraft.advancedcrafting.lifecycle.KnownAlloyRecipes;
+import net.tfminecraft.advancedcrafting.Texts;
 
 public class AlloyForger {
 	private static final String GEMSTONE_PATH_PREFIX = "m.gemstones.";
@@ -65,7 +66,7 @@ public class AlloyForger {
 				generateHits();
 				String name = getName();
 				if(name.equalsIgnoreCase("full up")) {
-					p.sendMessage("§4There were no free alloy names! Contact the admins so they can add more!");
+					Texts.sendAlways(p, "alloy-forge.no-names-left");
 					scrap = true;
 				} else {
 					AlloyRecipe recipe = AlloyRecipe.fromStation(station);

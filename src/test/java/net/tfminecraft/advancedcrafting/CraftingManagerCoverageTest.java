@@ -55,6 +55,35 @@ class CraftingManagerCoverageTest extends CoverageSupport {
     return p;
   }
 
+  static void show(org.bukkit.inventory.InventoryView view, org.bukkit.inventory.Inventory top) {
+    when(view.getTopInventory()).thenReturn(top);
+  }
+
+  static void viewing(Player p, org.bukkit.inventory.Inventory top) {
+    var view = mock(InventoryView.class);
+    show(view, top);
+    doReturn(view).when(p).getOpenInventory();
+  }
+
+  /** One of the plugin's menus. MockBukkit has no getHolder(false), so the inventory is a mock. */
+  org.bukkit.inventory.Inventory menu(String kind, String title) throws Exception {
+    var type = Class.forName(InventoryManager.class.getName() + "$Menu");
+    var kinds = Class.forName(type.getName() + "$Kind");
+    var make = type.getDeclaredConstructor(kinds, int.class, String.class);
+    make.setAccessible(true);
+    for (Object one : kinds.getEnumConstants())
+      if (one.toString().equals(kind))
+      {
+        var holder =
+            (org.bukkit.inventory.InventoryHolder) make.newInstance(one, 9, "menu." + title);
+        assertSame(holder, holder.getInventory().getHolder());
+        var top = mock(org.bukkit.inventory.Inventory.class);
+        when(top.getHolder(false)).thenReturn(holder);
+        return top;
+      }
+    throw new IllegalArgumentException(kind);
+  }
+
   PlayerInteractEvent event(Player p, Block b, Action action) {
     return new PlayerInteractEvent(
         p, action, p.getInventory().getItemInMainHand(), b, BlockFace.UP, EquipmentSlot.HAND);
@@ -142,14 +171,12 @@ class CraftingManagerCoverageTest extends CoverageSupport {
     var m = new CraftingManager();
     var s = station(m, b);
     when(s.hasRecipe()).thenReturn(true);
-    when(s.getStatusLines()).thenReturn(List.of("§7Recipe: Sword", "Metal§7: §e1/2"));
     p.getInventory().setItemInMainHand(new ItemStack(Material.STICK));
     Cache.brandingTool = "v.stick";
     when(items.getChecker().checkItemWithPath(any(), eq(Cache.brandingTool))).thenReturn(true);
     m.openStation(event(p, b, Action.RIGHT_CLICK_BLOCK));
     verify(s, never()).addMaterial(any(), any());
-    verify(p).sendMessage("§7Recipe: Sword");
-    verify(p).sendMessage("Metal§7: §e1/2");
+    verify(s).sendStatus(p);
     when(items.getChecker().checkItemWithPath(any(), eq(Cache.brandingTool))).thenReturn(false);
     when(s.addMaterial(eq(p), any())).thenReturn(StationFeedback.NOT_INGREDIENT);
     map(m, "cooldown").clear();
@@ -277,13 +304,16 @@ class CraftingManagerCoverageTest extends CoverageSupport {
     when(e.getWhoClicked()).thenReturn(p);
     var view = mock(InventoryView.class);
     when(e.getView()).thenReturn(view);
-    when(view.getTitle()).thenReturn(InventoryManager.STAT_PREVIEW_TITLE);
+    when(plugin.getServer()).thenReturn(server);
+    show(view, menu("STAT_PREVIEW", "stat-preview"));
     m.invenClick(e);
     verify(e).setCancelled(true);
-    when(view.getTitle()).thenReturn("Other");
+    // Any other inventory is left alone, whatever its title.
+    show(view, mock(org.bukkit.inventory.Inventory.class));
     m.invenClick(e);
+    verify(e).setCancelled(true);
     try (var menus = mockConstruction(InventoryManager.class)) {
-      when(view.getTitle()).thenReturn("§7Select Category");
+      show(view, menu("CATEGORIES", "categories"));
       m.invenClick(e);
       when(e.getCurrentItem()).thenReturn(new ItemStack(Material.PAPER));
       m.invenClick(e);
@@ -296,7 +326,7 @@ class CraftingManagerCoverageTest extends CoverageSupport {
       m.invenClick(e);
       verify(menus.constructed().getFirst()).recipeView(p, CategoryLoader.getByString("weapons"));
     }
-    when(view.getTitle()).thenReturn("§7Select Recipe");
+    show(view, menu("RECIPES", "recipes"));
     when(e.getCurrentItem()).thenReturn(null);
     m.invenClick(e);
     when(e.getCurrentItem()).thenReturn(new ItemStack(Material.PAPER));
@@ -394,12 +424,16 @@ class CraftingManagerCoverageTest extends CoverageSupport {
     m.onIaFurnitureBreak(e);
     var st = station(m, b);
     map(m, "currentStation").put(p, st);
-    p.openInventory(Bukkit.createInventory(null, 9, "§7Select Category"));
+    when(plugin.getServer()).thenReturn(server);
+    viewing(p, menu("CATEGORIES", "categories"));
     var other = player();
     var same = mock(CraftingStation.class);
     when(same.getLoc()).thenAnswer(a -> b.getLocation());
     map(m, "currentStation").put(other, same);
-    other.openInventory(Bukkit.createInventory(null, 9, "§7Select Recipe"));
+    viewing(other, menu("RECIPES", "recipes"));
+    var previewing = player();
+    map(m, "currentStation").put(previewing, st);
+    viewing(previewing, menu("STAT_PREVIEW", "stat-preview"));
     var unrelated = player();
     var elsewhere = mock(CraftingStation.class);
     map(m, "currentStation").put(unrelated, elsewhere);
@@ -408,6 +442,9 @@ class CraftingManagerCoverageTest extends CoverageSupport {
     map(m, "currentStation").put(player(), elsewhere2);
     m.onIaFurnitureBreak(e);
     verify(st).drop();
+    verify(p).closeInventory();
+    verify(other).closeInventory();
+    verify(previewing, never()).closeInventory();
     assertFalse(m.hasStation(b.getLocation()));
     assertEquals(2, map(m, "currentStation").size());
     var noWorld = new Location(null, 2, 3, 4);

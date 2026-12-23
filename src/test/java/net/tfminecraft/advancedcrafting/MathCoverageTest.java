@@ -47,10 +47,6 @@ class MathCoverageTest extends CoverageSupport {
     assertEquals(6, result.getAmount(new StatModifier("attack", 0)));
     assertEquals(2, result.getAmount(new StatModifier("health", 0)));
     assertEquals(4, StatTemplateMath.getPreviewLines(source, template).size());
-    assertEquals("", StatTemplateMath.formatPercentSuffix(1));
-    assertTrue(StatTemplateMath.formatPercentSuffix(1.5).contains("+50%"));
-    assertTrue(StatTemplateMath.formatPercentSuffix(.5).contains("-50%"));
-    assertTrue(StatTemplateMath.formatPercentSuffix(1.001).contains("0%"));
     assertEquals(.005, StatTemplateMath.applyFactor(.01, .5));
     assertEquals(0, StatTemplateMath.applyFactor(0, 3));
     assertEquals(2, StatTemplateMath.applyScaledValue(2, "missing", template));
@@ -157,10 +153,15 @@ class MathCoverageTest extends CoverageSupport {
     assertEquals("unknown", ProfessionPermissions.getDisplayName("unknown"));
     Cache.permissionNamespaces.put("smith", new PermissionNamespace("smith", "Smithing"));
     assertEquals("Smithing", ProfessionPermissions.getDisplayName("SMITH"));
-    assertTrue(ProfessionPermissions.missingNamespaceMessage("smith").contains("Smithing"));
-    assertTrue(ProfessionPermissions.missingExactTierMessage("smith", 3).contains("tier 3"));
-    assertTrue(
-        ProfessionPermissions.missingIngredientPermissionMessage("smith").contains("Smithing"));
+    ProfessionPermissions.tellMissingNamespace(player, "smith");
+    ProfessionPermissions.tellMissingExactTier(player, "smith", 3);
+    ProfessionPermissions.tellMissingIngredientPermission(player, "smith");
+    assertEquals(
+        List.of(
+            "You are not skilled enough in Smithing to make this.",
+            "Your Smithing training does not extend to tier 3 materials.",
+            "You are not skilled enough in Smithing to work this material."),
+        rest(player));
     Ingredient base = ingredient("iron", "base: true\ntier: 3\npermission: smith");
     Ingredient catalyst = ingredient("copper", "tier: 2");
     Ingredient unranked = ingredient("wood", "base: true");

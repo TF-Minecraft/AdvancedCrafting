@@ -30,10 +30,13 @@ finished item.
 
 ## Requirements
 
-Paper 1.21.10 with MMOCore, MMOItems, MythicLib and **TLibs 2.3.0 or newer**
-(builds pin 2.6.1). The item refresh listens for TLibs' character session
-event, so on an older TLibs its listener cannot register. `plugin.yml` cannot
-declare a minimum version, so update TLibs before or together with this plugin.
+Paper 1.21.10 with MMOCore, MMOItems, MythicLib and **TLibs 2.9.1 or newer**
+(builds pin 2.9.1). The plugin does not start on an older TLibs, and `plugin.yml`
+cannot declare a minimum version, so update TLibs before or together with this
+plugin.
+
+Player and staff texts can be changed in `plugins/AdvancedCrafting/messages.yml`;
+`messages-default.yml` beside it lists them all.
 
 ## Credits
 

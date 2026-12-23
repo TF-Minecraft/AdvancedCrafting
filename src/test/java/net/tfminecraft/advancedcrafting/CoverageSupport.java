@@ -15,7 +15,10 @@ import net.tfminecraft.advancedcrafting.objects.schemes.*;
 import net.tfminecraft.advancedcrafting.objects.stats.*;
 import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.ItemAPI;
+import net.tfminecraft.tlibs.feedback.Message;
+import net.tfminecraft.tlibs.feedback.SentMessages;
 import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.*;
@@ -32,6 +35,8 @@ abstract class CoverageSupport {
   Map<java.lang.reflect.Field, Object> cacheBefore = new HashMap<>();
 
   java.util.function.IntSupplier dieBefore;
+  SentMessages sent;
+  final Map<CommandSender, Integer> read = new HashMap<>();
 
   @BeforeEach
   void setup() throws Exception {
@@ -41,6 +46,7 @@ abstract class CoverageSupport {
       Object value = field.get(null);
       cacheBefore.put(field, value instanceof Map ? new HashMap<>((Map<?, ?>) value) : value);
     }
+    sent = SentMessages.record();
     server = MockBukkit.mock();
     plugin = mock(AdvancedCrafting.class);
     when(plugin.getName()).thenReturn("AdvancedCrafting");
@@ -99,12 +105,35 @@ abstract class CoverageSupport {
 
   @AfterEach
   void cleanup() throws Exception {
+    sent.close();
     MockBukkit.unmock();
     tlibs.close();
     AdvancedCrafting.plugin = null;
     for (var entry : cacheBefore.entrySet()) entry.getKey().set(null, entry.getValue());
     net.tfminecraft.advancedcrafting.utils.D20Roll.die = dieBefore;
     net.tfminecraft.advancedcrafting.utils.D20Roll.load(null);
+  }
+
+  /** The next message someone got, or null when they read them all. */
+  Message nextSent(CommandSender to) {
+    int seen = read.getOrDefault(to, 0);
+    var theirs = sent.all().stream().filter(one -> one.to() == to).toList();
+    if (seen == theirs.size()) return null;
+    read.put(to, seen + 1);
+    return theirs.get(seen).message();
+  }
+
+  /** The visible text of {@link #nextSent}. */
+  String next(CommandSender to) {
+    Message message = nextSent(to);
+    return message == null ? null : message.plain();
+  }
+
+  /** Everything they have not read yet. */
+  List<String> rest(CommandSender to) {
+    var lines = new ArrayList<String>();
+    for (String line = next(to); line != null; line = next(to)) lines.add(line);
+    return lines;
   }
 
   static YamlConfiguration yaml(String text) throws Exception {

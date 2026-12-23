@@ -127,7 +127,7 @@ class ForgerCoverageTest extends CoverageSupport {
     AlloyManager.addAlloy(taken);
     try (var dbs = mockConstruction(AlloyDatabase.class)) {
       assertNull(forger(station, 0).forge(p));
-      assertTrue(p.nextMessage().contains("no free alloy names"));
+      assertTrue(next(p).contains("no free alloy names"));
     }
     AlloyManager.removeAlloy("iron");
     try (var dbs =

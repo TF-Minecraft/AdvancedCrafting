@@ -1,0 +1,517 @@
+# Every text AdvancedCrafting shows to players and staff. Keys and placeholders in {braces} must stay.
+# A text set to "" is not shown, except the one marked "always shown".
+# Names of ingredients, alloys, recipes, tools, skills and qualities come from the other config files and keep the
+# colours they have there.
+
+alloy-forge:
+  # Shown above the hotbar.
+  added:
+    type: progress
+    text: "<ready>Added</ready> <val>{item}</val><bar>Base: <val>{base}/1</val><bar>Catalysts: <val>{catalysts}/4"
+  not-an-ingredient:
+    type: denied
+    text: "<text>This item is <denied>not an ingredient</denied>"
+  already-added:
+    type: denied
+    text: "<text>This ingredient is <denied>already part of the recipe</denied>"
+  full:
+    type: denied
+    text: "<text>The alloy forge <denied>cannot fit any more</denied> ingredients"
+  not-a-base:
+    type: denied
+    text: "<text>This ingredient <denied>cannot be used as the base</denied>"
+  too-few-ingredients:
+    type: denied
+    text: "<text>You need <denied>at least 2 ingredients</denied> to make an alloy"
+  # Shown in chat.
+  not-configured:
+    type: error
+    sound: none
+    text: "This ingredient is no longer configured."
+  cannot-mix:
+    type: error
+    sound: none
+    text: "A <val>{base}</val> base cannot be mixed with a <val>{catalyst}</val> catalyst."
+  # The ingredients are used up. Always shown: a blank text here falls back to this one.
+  no-names-left:
+    type: info
+    text: "<error>There were no free alloy names! Contact the admins so they can add more!"
+
+# A new alloy and /alloy name.
+naming:
+  discovered:
+    type: success
+    channel: title
+    text: "New Alloy"
+    subtitle: "<text>Use <accent>/alloy name</accent> to name it!"
+  time-limit:
+    type: warning
+    text: "The naming prompt times out in <val>60 seconds</val>."
+  timed-out:
+    type: error
+    sound: none
+    text: "Naming timed out."
+  usage:
+    type: usage
+    text: "No name specified. Usage: <accent>/alloy name <newname>"
+  nothing-to-name:
+    type: error
+    sound: none
+    text: "You have no alloy to name."
+  not-allowed:
+    type: error
+    sound: none
+    text: "A name can only contain letters (A–Z) and underscores (_)."
+  taken:
+    type: error
+    sound: none
+    text: "An alloy with that name already exists."
+  saved-as:
+    type: info
+    text: "Saved as <val>{id}</val>."
+  named:
+    type: success
+    text: "Named the new alloy <val>{alloy}</val>."
+
+# The crafting station.
+station:
+  # Shown above the hotbar.
+  added:
+    type: progress
+    text: "<ready>Added</ready> <val>{item}</val><bar>{material}: <val>{current}/{needed}"
+  worked:
+    type: progress
+    text: "<ready>+1</ready> <val>{hit}</val><bar>{group} hits: <val>{current}/{needed}"
+  not-a-material:
+    type: denied
+    text: "<text>That is <denied>not a material you can work</denied>"
+  material-not-needed:
+    type: denied
+    text: "<text>This recipe <denied>does not call for</denied> that material"
+  material-full:
+    type: denied
+    text: "<text>The piece <denied>already has enough</denied> of that material"
+  wrong-tool:
+    type: denied
+    text: "<text>You <denied>cannot work the piece</denied> with that tool"
+  tool-not-needed:
+    type: denied
+    text: "<text>This tool is <denied>not needed</denied> for this craft"
+  materials-missing:
+    type: denied
+    text: "<text>You have to add <denied>all the items</denied> before smithing"
+  # Shown in chat, one line for each material that is not complete.
+  material-missing:
+    type: error
+    sound: none
+    text: "You only have <val>{current}</val> out of <val>{needed}</val> {material} items."
+  no-recipe:
+    type: error
+    sound: none
+    text: "No recipe on this station. Select a recipe first."
+  has-recipe:
+    type: error
+    sound: none
+    text: "This station already has a recipe selected."
+  selected:
+    type: success
+    text: "Recipe <val>{recipe}</val> selected!"
+  cancelled:
+    type: info
+    text: "Project cancelled."
+
+# A profession perk the player does not have.
+skill:
+  material:
+    type: error
+    sound: none
+    text: "You are not skilled enough in <val>{skill}</val> to work this material."
+  recipe:
+    type: error
+    sound: none
+    text: "You are not skilled enough in <val>{skill}</val> to make this."
+  tier:
+    type: error
+    sound: none
+    text: "Your <val>{skill}</val> training does not extend to tier <val>{tier}</val> materials."
+
+# Right-click with the branding tool, one chat line each. Only the hits done are shown, never how many a tool needs.
+status:
+  recipe:
+    type: list
+    text: "<header>Recipe:</header> <val>{recipe}"
+  material:
+    type: list
+    text: "<bullet>{material}: <val>{current}/{needed}"
+  hits:
+    type: list
+    text: "<header>Hits done:"
+  hit:
+    type: list
+    text: "<bullet>{hit}: <val>{hits}"
+  total:
+    type: list
+    text: "<bullet>Total: <val>{hits}"
+  how-to-finish:
+    type: list
+    text: "<hint>Left-click</hint> with the branding tool to finish."
+  how-to-cancel:
+    type: list
+    text: "<error>Shift + left-click</error> with the branding tool to cancel the project!"
+
+# A finished piece, one chat line each. An imperfect piece also gets one roll line and one line from "clue".
+result:
+  hit-percentage:
+    type: info
+    text: "Hit Percentage: <val>{percent}%"
+  quality:
+    type: info
+    text: "Quality: <val>{quality}"
+  roll:
+    type: info
+    text: "Craft roll: <val>{natural}</val> ({modifier}) = <val>{total}"
+  roll-best:
+    type: info
+    text: "Craft roll: <accent>Natural 20!"
+  roll-worst:
+    type: info
+    text: "Craft roll: <error>Natural 1!"
+
+# The hint about the hit that was closest to right.
+clue:
+  none:
+    type: info
+    text: "Looking the piece over, you can't tell what went wrong with it."
+  not-done:
+    type: info
+    text: "Looking the piece over, you sense it needed some <val>{hit}</val> work."
+  not-needed:
+    type: info
+    text: "Looking the piece over, you sense it took <val>{hit}</val> work it didn't need."
+  little-more:
+    type: info
+    text: "Looking the piece over, you sense it needed a little more <val>{hit}</val> work."
+  more:
+    type: info
+    text: "Looking the piece over, you sense it needed more <val>{hit}</val> work."
+  much-more:
+    type: info
+    text: "Looking the piece over, you sense it needed much more <val>{hit}</val> work."
+  little-less:
+    type: info
+    text: "Looking the piece over, you sense it took a little too much <val>{hit}</val> work."
+  less:
+    type: info
+    text: "Looking the piece over, you sense it took too much <val>{hit}</val> work."
+  much-less:
+    type: info
+    text: "Looking the piece over, you sense it took far too much <val>{hit}</val> work."
+
+# The menus. Titles use the darker colours for light backgrounds.
+menu:
+  categories: "<accent>Select Category"
+  recipes: "<accent>Select Recipe"
+  stat-preview: "<accent>Stat Preview"
+  category-size: "<val>{count}</val> entries"
+  category-empty: "No entries"
+  recipe-name: "{recipe}"
+  recipe-needs: "<header>Recipe:"
+  recipe-material: "<bullet>{material}: <val>x{amount}"
+  stat-gain: "<bullet>{stat} <success>+{amount}</success>{scale}"
+  stat-loss: "<bullet>{stat} <error>{amount}</error>{scale}"
+  # {scale} in the two lines above, when this kind of item gets more or less of the stat.
+  scale-more: " (<success>+{percent}%</success>)"
+  scale-less: " (<error>{percent}%</error>)"
+  scale-same: " (<success>0%</success>)"
+  # Shown in chat instead of the preview.
+  no-stats:
+    type: error
+    sound: none
+    text: "This item has no stats matching any template."
+
+# /alloy recipes and /alloy recipe
+recipes:
+  none-known:
+    type: info
+    text: "You haven't forged any alloys yet. Forge one to keep its recipe here."
+  known:
+    type: list
+    text: "<header>Alloys you have forged</header> (<val>{count}</val>), click one for its recipe:"
+  # The clickable names. Without {alloys} nobody can click them.
+  known-alloys:
+    type: list
+    text: "<val>{alloys}"
+  hover: "<hint>Click to show the recipe"
+  separator: ", "
+  # The same answer whether or not the alloy exists, so names can't be guessed.
+  unknown:
+    type: error
+    sound: none
+    text: "You don't know the recipe for <val>{alloy}</val>."
+  unknown-held:
+    type: error
+    sound: none
+    text: "You don't know the recipe for <val>{alloy}</val>. Forge it yourself to learn it."
+  unknown-held-unnamed:
+    type: error
+    sound: none
+    text: "You don't know the recipe for this alloy. Forge it yourself to learn it."
+  hold-an-alloy:
+    type: error
+    sound: none
+    text: "Hold an alloy, or use <accent>/alloy recipe <name></accent>. <accent>/alloy recipes</accent> lists the ones you know."
+  outdated:
+    type: error
+    sound: none
+    text: "That recipe no longer makes <val>{alloy}</val>."
+  recipe:
+    type: list
+    text: "<header>Recipe for</header> <val>{alloy}"
+  base:
+    type: list
+    text: "<bullet>Base: <val>{ingredient}"
+  catalysts:
+    type: list
+    text: "<bullet>Catalysts: <val>{ingredients}"
+  no-catalysts:
+    type: list
+    text: "<bullet>Catalysts: <val>none"
+  how-to-forge:
+    type: list
+    text: "<muted>Add the base to an alloy forge first, then the catalysts in any order."
+
+command:
+  no-permission:
+    type: error
+    sound: none
+    text: "No permission."
+  players-only:
+    type: error
+    sound: none
+    text: "Players only."
+  ac-usage:
+    type: usage
+    text: "Usage: <accent>/ac <command>"
+  alloy-usage:
+    type: usage
+    text: "Usage: <accent>/alloy name <name> | recipes | recipe [name]"
+  received-alloy:
+    type: reward
+    text: "You received alloy <val>{alloy}</val>."
+
+# Everything below is only for staff.
+staff:
+  hold-a-crafted-item:
+    type: error
+    sound: none
+    text: "Hold an item made at a crafting station."
+  refresh-failed:
+    type: error
+    sound: none
+    text: "Refresh failed: {reason}"
+  refresh-not-needed:
+    type: staff
+    text: "No changes applied."
+  refreshed:
+    type: staff
+    text: "Item stats refreshed."
+  unknown-alloy:
+    type: error
+    sound: none
+    text: "Unknown alloy: <val>{alloy}"
+  unknown-player:
+    type: error
+    sound: none
+    text: "Player not found: <val>{player}"
+  player-needed:
+    type: error
+    sound: none
+    text: "Specify an online player from console."
+  gave-alloy:
+    type: staff
+    text: "Gave alloy <val>{alloy}</val> to <val>{player}</val>."
+  craft-usage:
+    type: error
+    sound: none
+    text: "Invalid quality percent. Usage: <accent>/ac craft <percent>"
+  craft-armed:
+    type: staff
+    text: "Admin craft armed at <val>{percent}%</val> quality."
+  craft-how-to:
+    type: staff
+    text: "Right-click the crafting station with all materials ready (<val>30s</val>)."
+  craft-timed-out:
+    type: error
+    sound: none
+    text: "Admin craft timed out. Run <accent>/ac craft <percent></accent> again."
+  craft-no-station:
+    type: error
+    sound: none
+    text: "No recipe on this station. Set up a craft first."
+
+# /ac give equipment
+equipment:
+  usage:
+    type: usage
+    text: "Usage: <accent>/ac give equipment <recipe> <ingredient.id|alloy.id> [player] [quality 0-100] [filler tier]"
+  bad-quality:
+    type: error
+    sound: none
+    text: "Quality must be a finite number from 0 to 100."
+  bad-tier:
+    type: error
+    sound: none
+    text: "Filler tier must be a whole number of 1 or more."
+  unknown-recipe:
+    type: error
+    sound: none
+    text: "Unknown recipe: <val>{recipe}"
+  unknown-material:
+    type: error
+    sound: none
+    text: "Unknown or incompatible base material/alloy: <val>{material}"
+  no-filler:
+    type: error
+    sound: none
+    text: "No configured ingredient for required type: <val>{material}"
+  not-built:
+    type: error
+    sound: none
+    text: "Equipment could not be built. Check the server log and recipe/template configuration."
+  given:
+    type: staff
+    text: "Gave <val>{recipe}</val> using <val>{material}</val> to <val>{player}</val>."
+
+# /ac inspect
+inspect:
+  header:
+    type: list
+    text: "<header>Craft inspect"
+  recipe:
+    type: list
+    text: "<bullet>Recipe: <val>{id}</val> ({recipe})"
+  recipe-unknown:
+    type: list
+    text: "<bullet>Recipe: <val>{id}</val> <error>(unknown)"
+  quality:
+    type: list
+    text: "<bullet>Quality: <val>{quality}"
+  input:
+    type: list
+    text: "<bullet><val>{input}</val> x{amount} rev {revision}"
+  input-outdated:
+    type: list
+    text: "<bullet><val>{input}</val> x{amount} rev {revision} <error>(live {live})"
+  current:
+    type: list
+    text: "<bullet>Outdated: <success>No"
+  outdated:
+    type: list
+    text: "<bullet>Outdated: <error>Yes</error> ({count} input(s))"
+
+# /ac alloy info
+info:
+  header:
+    type: list
+    text: "<header>Alloy info:</header> <val>{id}"
+  name:
+    type: list
+    text: "<bullet>Name: <val>{alloy}"
+  kind:
+    type: list
+    text: "<bullet>Type: <val>{material}</val> ({id})"
+  size:
+    type: list
+    text: "<bullet>Stats: <val>{stats}</val><bar>Hits: <val>{hits}"
+  no-recipe:
+    type: list
+    text: "<bullet><error>Forge recipe: not set in JSON"
+  recipe:
+    type: list
+    text: "<bullet>Forge: <val>{base}</val> + catalysts <val>{catalysts}"
+  row-missing:
+    type: list
+    text: "<bullet><error>DB: no row for combo <val>{combo}"
+  row-differs:
+    type: list
+    text: "<bullet><error>DB mismatch: combo maps to <val>{found}</val>, expected <val>{expected}"
+  row-matches:
+    type: list
+    text: "<bullet><success>DB: combo <val>{combo}</val> → this alloy"
+  used-in:
+    type: list
+    text: "<header>Crafting recipes using</header> <val>{material}</val> <header>bucket:</header> <val>{count}"
+  used-in-recipe:
+    type: list
+    text: "<bullet><val>{recipe}"
+  used-in-more:
+    type: list
+    text: "<bullet>... and <val>{count}</val> more"
+
+# /ac sync recipes
+sync:
+  no-folder:
+    type: error
+    sound: none
+    text: "Alloys folder not found."
+  folder-unreadable:
+    type: error
+    sound: none
+    text: "Could not read alloys folder."
+  checked:
+    type: staff
+    text: "Alloy recipe sync: checked <val>{count}</val> JSON recipe(s)."
+  repaired:
+    type: staff
+    text: "Repaired <val>{count}</val> DB row(s) from JSON."
+  clean:
+    type: staff
+    text: "<success>No recipe issues found."
+  issues:
+    type: staff
+    text: "<error>{count} issue(s):"
+  how-to-repair:
+    type: staff
+    text: "Run <accent>/ac sync recipes repair</accent> to upsert JSON recipes into the DB."
+  # One line for each issue.
+  no-recipe:
+    type: list
+    text: "<bullet><error>Alloy <val>{alloy}</val> has no recipe block in JSON."
+  collision:
+    type: list
+    text: "<bullet><error>Combo collision in JSON: <val>{combo}</val> is used by <val>{alloy}</val> and <val>{other}</val>."
+  several-recipes:
+    type: list
+    text: "<bullet><error>Alloy <val>{alloy}</val> has multiple different recipes across JSON files."
+  row-missing:
+    type: list
+    text: "<bullet><error>Missing DB row for <val>{alloy}</val> (combo <val>{combo}</val>)."
+  row-differs:
+    type: list
+    text: "<bullet><error>DB mismatch for combo <val>{combo}</val>: JSON says <val>{alloy}</val>, DB says <val>{found}</val>."
+  recipe-differs:
+    type: list
+    text: "<bullet><error>DB recipe for <val>{alloy}</val> does not match JSON recipe."
+  file-unreadable:
+    type: list
+    text: "<bullet><error>Failed to read <val>{file}</val>: {reason}"
+  several-rows:
+    type: list
+    text: "<bullet><error>DB has <val>{count}</val> recipes pointing to alloy <val>{alloy}</val>."
+  no-json:
+    type: list
+    text: "<bullet><error>DB combo <val>{combo}</val> → <val>{alloy}</val> has no matching recipe in any alloy JSON."
+
+reload:
+  started:
+    type: staff
+    text: "Reloading plugin..."
+  done:
+    type: staff
+    text: "Reloading complete!"
+  problems:
+    type: staff
+    text: "<warning>messages.yml has <val>{count}</val> problem(s):"
+  problem:
+    type: staff
+    text: "<muted>{problem}"
