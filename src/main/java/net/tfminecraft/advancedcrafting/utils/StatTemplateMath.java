@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.tfminecraft.tlibs.objects.api.subapi.StringFormatter;
 import net.tfminecraft.advancedcrafting.cache.Cache;
 import net.tfminecraft.advancedcrafting.objects.data.StatData;
 import net.tfminecraft.advancedcrafting.objects.stats.StatModifier;
@@ -76,7 +77,7 @@ public final class StatTemplateMath {
 		double factor = getFactor(template, statId);
 		double finalValue = applyScaledValueForPreview(rawValue, statId, template);
 		return Texts.get(finalValue >= 0 ? "menu.stat-gain" : "menu.stat-loss",
-				Texts.name("stat", StatToString.get(statId)), Arg.text("amount", finalValue),
+				Texts.name("stat", StringFormatter.formatHex(StatToString.get(statId))), Arg.text("amount", finalValue),
 				Arg.component("scale", percentSuffix(factor)));
 	}
 

@@ -15,6 +15,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.tfminecraft.advancedcrafting.objects.data.StatData;
 import net.tfminecraft.advancedcrafting.objects.stats.StatTemplate;
 import net.tfminecraft.advancedcrafting.utils.StatTemplateMath;
+import net.tfminecraft.advancedcrafting.utils.StatToString;
 import net.tfminecraft.tlibs.feedback.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -217,5 +218,27 @@ class TextsTest extends CoverageSupport {
     assertEquals(
         List.of("■ Armor +3.0 (+50%)", "■ Speed -2.0 (-50%)", "■ Luck +1.0 (0%)", "■ Crit +1.0"),
         lines);
+  }
+
+  @Test
+  void aStatNameKeepsTheHexColourFromTheConfig() throws Exception {
+    StatToString.add("aliased", "#ff0000Armour <red>");
+    try {
+      var line =
+          StatTemplateMath.getPreviewLines(
+                  new StatData(List.of("aliased(2)")),
+                  new StatTemplate("blade", yaml("stats: [aliased]\n")))
+              .get(0);
+      assertEquals("■ Armour <red> +2.0", MenuCoverageTest.plain(line));
+      assertTrue(
+          LegacyComponentSerializer.builder()
+              .hexColors()
+              .useUnusualXRepeatedCharacterHexFormat()
+              .build()
+              .serialize(line)
+              .contains("§x§f§f§0§0§0§0Armour"));
+    } finally {
+      StatToString.map.remove("aliased");
+    }
   }
 }
