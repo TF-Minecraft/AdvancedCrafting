@@ -120,6 +120,9 @@ class AlloyNameColoursTest extends CoverageSupport {
     assertFalse(AlloyNames.isRecoloured("§x§F§F§0§0§0§0Bronze", RED + "Bronze"));
     assertFalse(AlloyNames.isRecoloured("§r§o§cBronze", "§x§f§f§5§5§5§5Bronze"));
     assertFalse(AlloyNames.isRecoloured("Bronze§", "Bronze§"));
+    // MMOItems shows a name without a colour in plain white. White as a chosen colour is stored differently.
+    assertFalse(AlloyNames.isRecoloured("§fBronze", "Bronze"));
+    assertTrue(AlloyNames.isRecoloured("§fBronze", "§x§f§f§f§f§f§fBronze"));
     assertFalse(AlloyNames.isRecoloured("My Bronze", RED + "Bronze"));
     assertTrue(AlloyNames.isRecoloured("Bronze", RED + "Bronze"));
     assertTrue(AlloyNames.isRecoloured(BLUE + "Bronze", RED + "Bronze"));

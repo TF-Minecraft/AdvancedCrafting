@@ -55,7 +55,10 @@ public final class AlloyNames {
 				&& !letterColours(shown).equals(letterColours(live));
 	}
 
-	/** The colour of each letter, however the codes are written: items hold them differently than alloy files. */
+	/**
+	 * The colour of each letter, however the codes are written: items hold them differently than alloy files, and
+	 * MMOItems writes a name without a colour as plain white.
+	 */
 	private static List<String> letterColours(String name) {
 		List<String> colours = new ArrayList<>();
 		String current = "";
@@ -68,7 +71,7 @@ public final class AlloyNames {
 			if (code == 'x' && i + 12 < name.length()) {
 				current = "#" + name.substring(i + 1, i + 13).replace("§", "").toLowerCase(Locale.ROOT);
 				i += 12;
-			} else if (code == 'r') {
+			} else if (code == 'r' || code == 'f') {
 				current = "";
 			} else {
 				String hex = StringFormatter.legacyColourToHex(code);
