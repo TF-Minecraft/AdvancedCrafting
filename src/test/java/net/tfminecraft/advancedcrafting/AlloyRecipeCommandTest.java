@@ -219,7 +219,7 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     assertEquals(List.of("Players only.", "Players only.", "Players only."), rest(console));
     assertTrue(alloy(console, "other"));
     assertTrue(alloy(console));
-    String usage = "Usage: /alloy name <name> | recipes | recipe [name]";
+    String usage = "Usage: /alloy name [#rrggbb]<name> | recipes | recipe [name]";
     assertEquals(List.of(usage, usage), rest(console));
 
     var p = server.addPlayer("NoStore");

@@ -34,6 +34,7 @@ import net.tfminecraft.advancedcrafting.objects.alloys.AlloyForger;
 import net.tfminecraft.advancedcrafting.objects.alloys.AlloyStation;
 import net.tfminecraft.advancedcrafting.objects.alloys.NamableAlloy;
 import net.tfminecraft.advancedcrafting.objects.ingredients.Ingredient;
+import net.tfminecraft.advancedcrafting.utils.AlloyNames;
 import net.tfminecraft.advancedcrafting.utils.ProfessionPermissions;
 import net.tfminecraft.advancedcrafting.lifecycle.CraftLifecycle;
 import net.tfminecraft.advancedcrafting.Texts;
@@ -207,6 +208,11 @@ public class AlloyManager implements Listener{
 		}
 	}
 
+	/** True while the player who discovered this alloy can still name it. */
+	public boolean isBeingNamed(Alloy alloy) {
+		return naming.values().stream().anyMatch(pending -> pending.getAlloy() == alloy);
+	}
+
 	// This path mutates the existing ItemStack; replacing it would change aliases held by callers.
 	@SuppressWarnings("deprecation")
 	public void nameAlloy(Player p, String s) {
@@ -214,19 +220,23 @@ public class AlloyManager implements Listener{
 			Texts.send(p, "naming.nothing-to-name");
 			return;
 		}
-		if (!s.matches("[a-zA-Z_]+")) {
+		AlloyNames.Typed typed = AlloyNames.parse(s);
+		if (typed == null) {
 			Texts.send(p, "naming.not-allowed");
 			return;
 		}
-		String name = StringFormatter.formatHex(new String(s).replace("_", " "));
 		NamableAlloy alloy = naming.get(p);
 		String oldId = alloy.getAlloy().getId();
-		String id = StringFormatter.clean(s).toLowerCase(java.util.Locale.ROOT);
+		String id = typed.id();
 		Alloy existing = getAlloyById(id);
 		if (existing != null && existing != alloy.getAlloy()) {
 			Texts.send(p, "naming.taken");
 			return;
 		}
+		// Without a typed colour the alloy keeps the one it was forged with, if it has any.
+		String colour = typed.colour() != null ? typed.colour()
+				: StringFormatter.extractHexColor(alloy.getAlloy().getName());
+		String name = colour != null ? AlloyNames.paint(typed.name(), colour) : typed.name();
 		removeAlloy(oldId);
 		alloy.getAlloy().setId(id);
 		alloy.getAlloy().setName(name);
@@ -245,7 +255,7 @@ public class AlloyManager implements Listener{
 		Texts.send(p, "naming.saved-as", Arg.text("id", alloy.getAlloy().getId()));
 		db.editAlloy(alloy.getAlloy(), oldId);
 		p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
-		Texts.send(p, "naming.named", Arg.text("alloy", name));
+		Texts.send(p, "naming.named", Texts.name("alloy", name));
 		addAlloy(alloy.getAlloy());
 		CraftLifecycle.fireAlloyOutcome(p, alloy.getAlloy().getId());
 		naming.remove(p);

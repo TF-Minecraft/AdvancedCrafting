@@ -32,6 +32,7 @@ import net.tfminecraft.tlibs.feedback.Arg;
 
 public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 	private final EquipmentGiveCommand equipmentGive = new EquipmentGiveCommand();
+	private final AlloyColourCommand alloyColour = new AlloyColourCommand();
 	private final AlloyRecipeCommand alloyRecipes = new AlloyRecipeCommand();
 	public String cmd1 = "ac";
 	public String cmd2 = "alloy";
@@ -140,6 +141,13 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			AlloyInfoFormatter.send(sender, args[2]);
 			return true;
 		}
+		if (args.length >= 2 && args[0].equalsIgnoreCase("alloy") && args[1].equalsIgnoreCase("colour")) {
+			if (!AdminPermissions.require(sender)) {
+				return true;
+			}
+			alloyColour.execute(sender, args);
+			return true;
+		}
 		if (args.length >= 2 && args[0].equalsIgnoreCase("craft")) {
 			if (!AdminPermissions.require(sender)) {
 				return true;
@@ -212,7 +220,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				return filterPrefix(args[1], "recipes");
 			}
 			if (sub.equals("alloy")) {
-				return filterPrefix(args[1], "info");
+				return filterPrefix(args[1], "info", "colour");
 			}
 			if (sub.equals("craft")) {
 				return filterPrefix(args[1], "25", "50", "75", "90", "100");
@@ -227,10 +235,13 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			if (sub.equals("give") && args[1].equalsIgnoreCase("alloy")) {
 				return filterPrefix(args[2], AlloyManager.getAlloyIds());
 			}
-			if (sub.equals("alloy") && args[1].equalsIgnoreCase("info")) {
+			if (sub.equals("alloy") && (args[1].equalsIgnoreCase("info") || args[1].equalsIgnoreCase("colour"))) {
 				return filterPrefix(args[2], AlloyManager.getAlloyIds());
 			}
 			return List.of();
+		}
+		if (args.length <= 5 && args[0].equalsIgnoreCase("alloy") && args[1].equalsIgnoreCase("colour")) {
+			return filterPrefix(args[args.length - 1], "#");
 		}
 		if (args.length == 4) {
 			String sub = args[0].toLowerCase(Locale.ROOT);

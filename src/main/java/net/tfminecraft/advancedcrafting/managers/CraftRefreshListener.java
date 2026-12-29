@@ -98,6 +98,19 @@ public class CraftRefreshListener implements Listener {
 		sweepLater(event.getPlayer());
 	}
 
+	/** Brings everything online players carry or have open up to date at once. */
+	public static void sweepOnline() {
+		for (Player player : Bukkit.getOnlinePlayers()) {
+			sweep(player.getInventory());
+			sweep(player.getEnderChest());
+			tryRefresh(player.getItemOnCursor(), player::setItemOnCursor);
+			Inventory open = player.getOpenInventory().getTopInventory();
+			if (isWorldStorage(open.getHolder(false))) {
+				sweep(open);
+			}
+		}
+	}
+
 	private void sweepLater(Player player) {
 		Bukkit.getScheduler().runTask(AdvancedCrafting.plugin, () -> {
 			if (!player.isOnline()) {
@@ -124,7 +137,7 @@ public class CraftRefreshListener implements Listener {
 				|| (holder instanceof Entity && !(holder instanceof HumanEntity));
 	}
 
-	private void sweep(Inventory inventory) {
+	private static void sweep(Inventory inventory) {
 		ItemStack[] contents = inventory.getContents();
 		for (int slot = 0; slot < contents.length; slot++) {
 			int target = slot;
@@ -132,7 +145,7 @@ public class CraftRefreshListener implements Listener {
 		}
 	}
 
-	private void tryRefresh(ItemStack item, ItemConsumer writer) {
+	private static void tryRefresh(ItemStack item, ItemConsumer writer) {
 		if (item == null || item.getType().isAir() || !AcItemRefresher.isManaged(item)) {
 			return;
 		}
