@@ -150,6 +150,19 @@ class AlloyNameColoursTest extends CoverageSupport {
   }
 
   @Test
+  void theNamedItemStacksWithLaterOnesWhateverTheOldIdsRevision() throws Exception {
+    AdvancedCrafting.getRevisionTracker().resolveAlloy("bronze", "an earlier alloy of that name");
+    assertTrue(new AlloyDatabase().saveAlloy(alloy));
+    assertEquals(3, alloy.getRevision());
+    var p = server.addPlayer();
+    var manager = naming(p);
+    p.getInventory().setItem(2, alloy.build());
+    manager.nameAlloy(p, "Steel");
+    assertEquals(1, alloy.getRevision());
+    assertEquals(alloy.build(), p.getInventory().getItem(2));
+  }
+
+  @Test
   void anApostropheDoesNotMakeATakenNameFree() throws Exception {
     var p = server.addPlayer();
     AlloyManager.addAlloy(new Alloy("keplers", "Keplers", alloy.getData()));

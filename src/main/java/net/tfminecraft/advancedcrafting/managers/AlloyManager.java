@@ -240,6 +240,8 @@ public class AlloyManager implements Listener{
 		removeAlloy(oldId);
 		alloy.getAlloy().setId(id);
 		alloy.getAlloy().setName(name);
+		// Before the item is built: saving settles the revision of the new id, and only equal revisions stack.
+		new AlloyDatabase().editAlloy(alloy.getAlloy(), oldId);
 		ItemStack i = alloy.getItem();
 		ItemStack newItem = alloy.getAlloy().build();
 		for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
@@ -251,9 +253,7 @@ public class AlloyManager implements Listener{
 		}
 		i.setType(newItem.getType());
 		i.setItemMeta(newItem.getItemMeta());
-		AlloyDatabase db = new AlloyDatabase();
 		Texts.send(p, "naming.saved-as", Arg.text("id", alloy.getAlloy().getId()));
-		db.editAlloy(alloy.getAlloy(), oldId);
 		p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
 		Texts.send(p, "naming.named", Texts.name("alloy", name));
 		addAlloy(alloy.getAlloy());

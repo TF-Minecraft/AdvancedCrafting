@@ -55,7 +55,7 @@ final class AlloyRecipeCommand {
 			return;
 		}
 		String typed = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
-		String id = typed.replace(' ', '_').toLowerCase(Locale.ROOT);
+		String id = typed.replace(' ', '_').replace("'", "").toLowerCase(Locale.ROOT);
 		Alloy alloy = AlloyManager.getAlloyById(id);
 		if (alloy == null || !knows(p, alloy)) {
 			Texts.send(p, "recipes.unknown", Arg.text("alloy", typed));

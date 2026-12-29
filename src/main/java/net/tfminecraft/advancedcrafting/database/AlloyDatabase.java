@@ -183,8 +183,8 @@ public class AlloyDatabase {
 			File fresh = new File(folder, file.getName() + ".new");
 			Files.writeString(fresh.toPath(), new GsonBuilder().setPrettyPrinting().create().toJson(sorted));
 			// The base stats of an old alloy are chosen by the age of its file.
-			fresh.setLastModified(file.lastModified());
-			Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+			Files.setLastModifiedTime(fresh.toPath(), Files.getLastModifiedTime(file.toPath()));
+			Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE);
 		} catch (Exception ex) {
 			AdvancedCrafting.plugin.getLogger().warning("AC: could not rename alloy " + alloy.getId()
 					+ ", leaving it unchanged: " + ex);
