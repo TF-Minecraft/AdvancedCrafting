@@ -39,7 +39,17 @@ public final class AcItemLoreRefresher {
 				|| AcItemTags.getStatsLore(item) != Cache.showIngredientStats) {
 			return true;
 		}
-		return getLiveRevision(item) > AcItemTags.getStoredRevision(item);
+		return getLiveRevision(item) > AcItemTags.getStoredRevision(item) || isRecoloured(item);
+	}
+
+	/** The item still shows its alloy's name in the colours from before a recolour. */
+	@SuppressWarnings("deprecation")
+	private static boolean isRecoloured(ItemStack item) {
+		if (AcItemTags.getKind(item) != Kind.ALLOY || !item.getItemMeta().hasDisplayName()) {
+			return false;
+		}
+		Alloy alloy = AlloyManager.getAlloyById(AcItemTags.getId(item));
+		return alloy != null && AlloyNames.isRecoloured(item.getItemMeta().getDisplayName(), alloy.getName());
 	}
 
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
@@ -52,6 +62,13 @@ public final class AcItemLoreRefresher {
 		String id = AcItemTags.getId(item);
 		if (kind == null) {
 			return RefreshResult.unchanged();
+		}
+
+		if (isRecoloured(item)) {
+			// Built like a new one, so that old and new stacks are identical and merge.
+			ItemStack fresh = AlloyManager.getAlloyById(id).build();
+			fresh.setAmount(item.getAmount());
+			return RefreshResult.updated(fresh);
 		}
 
 		ItemStack copy = item.clone();

@@ -43,17 +43,17 @@ naming:
     type: success
     channel: title
     text: "New Alloy"
-    subtitle: "<text>Use <accent>/alloy name</accent> to name it!"
+    subtitle: "<text>Use <accent>/alloy name <name></accent> to name it!"
   time-limit:
     type: warning
-    text: "The naming prompt times out in <val>60 seconds</val>."
+    text: "The naming prompt times out in <val>60 seconds</val>. To pick its colour, write a hex colour (#rrggbb) right before the name."
   timed-out:
     type: error
     sound: none
     text: "Naming timed out."
   usage:
     type: usage
-    text: "No name specified. Usage: <accent>/alloy name <newname>"
+    text: "No name specified. Usage: <accent>/alloy name [#rrggbb]<name>"
   nothing-to-name:
     type: error
     sound: none
@@ -61,7 +61,7 @@ naming:
   not-allowed:
     type: error
     sound: none
-    text: "A name can only contain letters (A–Z) and underscores (_)."
+    text: "A name can have up to <val>32</val> letters (A–Z), underscores (_) and apostrophes ('), with a colour like #rrggbb in front if you want one."
   taken:
     type: error
     sound: none
@@ -294,7 +294,7 @@ command:
     text: "Usage: <accent>/ac <command>"
   alloy-usage:
     type: usage
-    text: "Usage: <accent>/alloy name <name> | recipes | recipe [name]"
+    text: "Usage: <accent>/alloy name [#rrggbb]<name> | recipes | recipe [name]"
   received-alloy:
     type: reward
     text: "You received alloy <val>{alloy}</val>."
@@ -330,6 +330,24 @@ staff:
   gave-alloy:
     type: staff
     text: "Gave alloy <val>{alloy}</val> to <val>{player}</val>."
+  colour-usage:
+    type: usage
+    text: "Usage: <accent>/ac alloy colour <alloy> #rrggbb [#rrggbb]"
+  bad-colour:
+    type: error
+    sound: none
+    text: "<val>{colour}</val> is not a colour. Write it as #rrggbb."
+  alloy-being-named:
+    type: error
+    sound: none
+    text: "<val>{alloy}</val> is still being named. Try again in a minute."
+  recolour-failed:
+    type: error
+    sound: none
+    text: "The new colour of <val>{alloy}</val> could not be saved, so it keeps the old one. The reason is in the server log."
+  recoloured:
+    type: staff
+    text: "The alloy is now shown as <val>{alloy}</val>."
   craft-usage:
     type: error
     sound: none

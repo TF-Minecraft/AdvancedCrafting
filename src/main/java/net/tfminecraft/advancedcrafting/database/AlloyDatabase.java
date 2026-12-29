@@ -163,6 +163,37 @@ public class AlloyDatabase {
 		}
 	}
 
+	/**
+	 * Changes only the name in the alloy's file; its id, stats and recipe stay. The old file is kept in a backup
+	 * folder of its own. False when it could not be saved: the file and the alloy in memory then keep the old name.
+	 */
+	@SuppressWarnings("unchecked")
+	public boolean rename(Alloy alloy, String name) {
+		File file = new File(alloysFolder(), alloy.getId().toLowerCase() + ".json");
+		File folder = new File(AdvancedCrafting.plugin.getDataFolder(), "data/alloy-backups/recolour-"
+				+ new SimpleDateFormat("yyyyMMdd-HHmmss-SSS").format(new Date()));
+		try {
+			JSONObject content = read(file);
+			content.put("name", name);
+			TreeMap<String, Object> sorted = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+			sorted.putAll(content);
+			Files.createDirectories(folder.toPath());
+			Files.copy(file.toPath(), new File(folder, file.getName()).toPath(), StandardCopyOption.COPY_ATTRIBUTES);
+			// Written in full before it replaces the file, and not in the alloys folder, where every file is loaded.
+			File fresh = new File(folder, file.getName() + ".new");
+			Files.writeString(fresh.toPath(), new GsonBuilder().setPrettyPrinting().create().toJson(sorted));
+			// The base stats of an old alloy are chosen by the age of its file.
+			Files.setLastModifiedTime(fresh.toPath(), Files.getLastModifiedTime(file.toPath()));
+			Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE);
+		} catch (Exception ex) {
+			AdvancedCrafting.plugin.getLogger().warning("AC: could not rename alloy " + alloy.getId()
+					+ ", leaving it unchanged: " + ex);
+			return false;
+		}
+		alloy.setName(name);
+		return true;
+	}
+
 	public String getResult(AlloyStation station) {
 		return AdvancedCrafting.getAlloyRecipeStore().getResult(station);
 	}

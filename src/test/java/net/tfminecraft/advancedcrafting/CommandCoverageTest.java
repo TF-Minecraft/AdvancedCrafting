@@ -45,6 +45,7 @@ class CommandCoverageTest extends CoverageSupport {
             new String[] {"inspect"},
             new String[] {"give", "alloy", "iron"},
             new String[] {"alloy", "info", "iron"},
+            new String[] {"alloy", "colour", "iron", "#ffffff"},
             new String[] {"craft", "10"})) assertTrue(run(manager, p, args));
     p.setOp(true);
     when(console.hasPermission(AdminPermissions.PERMISSION)).thenReturn(true);
@@ -178,7 +179,7 @@ class CommandCoverageTest extends CoverageSupport {
     Map<List<String>, List<String>> cases = new LinkedHashMap<>();
     cases.put(List.of("sync", ""), List.of("recipes"));
     cases.put(List.of("give", ""), List.of("alloy", "equipment"));
-    cases.put(List.of("alloy", ""), List.of("info"));
+    cases.put(List.of("alloy", ""), List.of("info", "colour"));
     cases.put(List.of("craft", "1"), List.of("100"));
     cases.put(List.of("other", ""), List.of());
     cases.put(List.of("sync", "recipes", ""), List.of("repair"));
@@ -186,6 +187,11 @@ class CommandCoverageTest extends CoverageSupport {
     cases.put(List.of("give", "alloy", ""), List.of("bronze"));
     cases.put(List.of("give", "bad", ""), List.of());
     cases.put(List.of("alloy", "info", ""), List.of("bronze"));
+    cases.put(List.of("alloy", "colour", ""), List.of("bronze"));
+    cases.put(List.of("alloy", "colour", "bronze", ""), List.of("#"));
+    cases.put(List.of("alloy", "colour", "bronze", "#", ""), List.of("#"));
+    cases.put(List.of("alloy", "colour", "bronze", "#", "#", ""), List.of());
+    cases.put(List.of("alloy", "bad", "bronze", ""), List.of());
     cases.put(List.of("alloy", "bad", ""), List.of());
     cases.put(List.of("other", "bad", ""), List.of());
     cases.put(List.of("give", "alloy", "bronze", "A"), List.of("Alice"));

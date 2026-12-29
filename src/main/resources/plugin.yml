@@ -12,7 +12,7 @@ commands:
     usage: /<command>
     description: AdvancedCrafting Command
   alloy:
-    usage: "/<command> name <name> | recipes | recipe [name]"
+    usage: "/<command> name [#rrggbb]<name> | recipes | recipe [name]"
     description: Name a new alloy, or see the recipes of alloys you have forged
 
 permissions:

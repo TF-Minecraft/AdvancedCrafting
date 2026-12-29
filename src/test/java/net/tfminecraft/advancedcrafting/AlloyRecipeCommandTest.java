@@ -137,7 +137,7 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     addAlloy("dark_steel", "§8Dark Steel", darkSteel);
     KnownAlloyRecipes.learn(p.getUniqueId(), darkSteel);
 
-    assertTrue(alloy(p, "recipe", "Dark", "Steel"));
+    assertTrue(alloy(p, "recipe", "Dark", "Ste'el"));
     var lines = rest(p);
     assertEquals(4, lines.size(), lines.toString());
     assertTrue(lines.get(0).contains("Recipe for") && lines.get(0).contains("Dark Steel"));
@@ -219,7 +219,7 @@ class AlloyRecipeCommandTest extends CoverageSupport {
     assertEquals(List.of("Players only.", "Players only.", "Players only."), rest(console));
     assertTrue(alloy(console, "other"));
     assertTrue(alloy(console));
-    String usage = "Usage: /alloy name <name> | recipes | recipe [name]";
+    String usage = "Usage: /alloy name [#rrggbb]<name> | recipes | recipe [name]";
     assertEquals(List.of(usage, usage), rest(console));
 
     var p = server.addPlayer("NoStore");
