@@ -180,6 +180,7 @@ class LoaderCoverageTest extends CoverageSupport {
               success-bonus-per-sqrt-value: -1
               gem-stat-base-percent: -2
               gem-stat-bonus-per-value: -1
+              gem-stat-minimum-percent: 250
               base-bonus-percent:
                 IRON: 10
                 copper: 0
@@ -200,6 +201,7 @@ class LoaderCoverageTest extends CoverageSupport {
     assertEquals(0, Cache.alloyForgeBonusPerSqrtValue);
     assertEquals(0, Cache.gemstoneStatBaseChance);
     assertEquals(0, Cache.gemstoneStatBonusPerValue);
+    assertEquals(100, Cache.gemstoneStatMinimum);
     var metal = ingredient("iron", "");
     assertEquals(10, Cache.getAlloyForgeBaseBonus(metal));
     assertEquals(0, Cache.getAlloyForgeBaseBonus(null));

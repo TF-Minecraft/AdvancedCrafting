@@ -46,6 +46,7 @@ public class ConfigLoader implements LoaderInterface{
 		Cache.alloyForgeMaxSuccess = clampPercent(config.getDouble("alloy-forge.max-success-percent", 85.0));
 		Cache.gemstoneStatBaseChance = clampPercent(config.getDouble("alloy-forge.gem-stat-base-percent", 55.0));
 		Cache.gemstoneStatBonusPerValue = Math.max(0.0, config.getDouble("alloy-forge.gem-stat-bonus-per-value", 5.0));
+		Cache.gemstoneStatMinimum = clampPercent(config.getDouble("alloy-forge.gem-stat-minimum-percent", 0.0));
 		if (Cache.alloyForgeMaxSuccess < Cache.alloyForgeBaseSuccess) {
 			Cache.alloyForgeMaxSuccess = Cache.alloyForgeBaseSuccess;
 		}

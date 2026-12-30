@@ -21,6 +21,8 @@ public class Cache {
 	public static double alloyForgeMaxSuccess = 85.0;
 	public static double gemstoneStatBaseChance = 55.0;
 	public static double gemstoneStatBonusPerValue = 5.0;
+	/** A new alloy keeps at least this percent of one of its gems' stats; 0 turns it off. */
+	public static double gemstoneStatMinimum = 0.0;
 	/** Flat success% added when the ingredient (lowercase id) is the alloy base. Catalysts never get it. */
 	public static Map<String, Double> alloyForgeBaseBonus = new HashMap<>();
 

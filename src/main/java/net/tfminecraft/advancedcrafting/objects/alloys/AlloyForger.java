@@ -1,8 +1,11 @@
 package net.tfminecraft.advancedcrafting.objects.alloys;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.DoubleSupplier;
 import java.util.jar.Attributes.Name;
@@ -226,6 +229,7 @@ public class AlloyForger {
 		}
 		stats = new StatData();
 		merge(base, max, merge);
+		applyGemMinimum(base);
 		for(String s : base.keySet()) {
 			StatModifier mod = base.get(s);
 			mod.setAmount(Math.round(mod.getAmount()*100.0)/100.0);
@@ -240,6 +244,63 @@ public class AlloyForger {
 				}
 			}
 		}
+	}
+
+	/** One stat a gem brings, with the strength of the gem. */
+	private record GemStat(String type, double amount, int gemValue) {}
+
+	/**
+	 * When no gem kept enough of its stat, raises one of them to the configured share. Prefers a gem that can
+	 * reach it under the max-factor cap, then the most valuable one; equals are drawn at random.
+	 */
+	private void applyGemMinimum(HashMap<String, StatModifier> merged) {
+		double share = Cache.gemstoneStatMinimum / 100.0;
+		if(share <= 0) return;
+		StatData original = station.getBaseItem().getIngredientData().getStatData();
+		List<GemStat> best = new ArrayList<>();
+		boolean bestReaches = false;
+		for(GemStat gem : strongestGemStats()) {
+			double wanted = gem.amount()*share;
+			StatModifier current = merged.get(gem.type());
+			if(current != null && current.getAmount() - amount(original, gem.type()) >= wanted - 0.005) return;
+			boolean reaches = minimumFor(gem, original, share) - amount(original, gem.type()) >= wanted - 0.005;
+			int order = best.isEmpty() ? 1 : Boolean.compare(reaches, bestReaches);
+			if(order == 0) order = Integer.compare(gem.gemValue(), best.get(0).gemValue());
+			if(order < 0) continue;
+			if(order > 0) best.clear();
+			best.add(gem);
+			bestReaches = reaches;
+		}
+		if(best.isEmpty()) return;
+		GemStat gem = best.get((int) (random.getAsDouble()*best.size()));
+		double minimum = minimumFor(gem, original, share);
+		merged.merge(gem.type(), new StatModifier(gem.type(), minimum), (current, floor) ->
+				current.getAmount() >= floor.getAmount() ? current : floor);
+	}
+
+	/** The strongest gem of each stat, in the order they were added. */
+	private Collection<GemStat> strongestGemStats() {
+		Map<String, GemStat> gems = new LinkedHashMap<>();
+		for(Ingredient i : station.getCatalysts()) {
+			if(!isGemstonePath(i.getPath())) continue;
+			for(StatModifier m : i.getIngredientData().getStatData().getModifiers()) {
+				if(m.getAmount() <= 0 || station.getBaseItem().getIngredientData().statIsProtected(m)) continue;
+				gems.merge(m.getType(), new GemStat(m.getType(), m.getAmount(), i.getIngredientData().getValue()),
+						(current, other) -> current.amount() >= other.amount() ? current : other);
+			}
+		}
+		return gems.values();
+	}
+
+	/** The stat with the guaranteed share of the gem on top of the base, within the cap every alloy has. */
+	private static double minimumFor(GemStat gem, StatData original, double share) {
+		double base = amount(original, gem.type());
+		double cap = (base > 0 ? base : gem.amount())*Cache.maxFactor;
+		return Math.min(base + gem.amount()*share, cap);
+	}
+
+	private static double amount(StatData data, String type) {
+		return data.getAmount(new StatModifier(type, 0));
 	}
 
 	static boolean isGemstonePath(String path) {

@@ -18,6 +18,9 @@ alloy-forge:
   # Gemstone catalyst stat roll, before the total-value merge roll. Defaults also apply to existing configs without these keys.
   gem-stat-base-percent: 55.0
   gem-stat-bonus-per-value: 5.0
+  # A new alloy keeps at least this percent of one of its gems' stats, however the rolls above went.
+  # Never goes past max-factor. 0 = off. Known alloys are not touched.
+  gem-stat-minimum-percent: 0.0
   # Flat success% added when this ingredient is the base. Catalysts never get it; unlisted ingredients get 0.
   base-bonus-percent:
     steel_ingot: 8.0
