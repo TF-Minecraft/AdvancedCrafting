@@ -301,6 +301,25 @@ class ForgerCoverageTest extends CoverageSupport {
     assertEquals(0, forged(station, 0, "speed"));
     assertEquals(2, forged(station, .99, "speed"));
     assertEquals(0, forged(station, .99, "health"));
+    // Of two equally strong gems the more valuable one counts.
+    var tie =
+        gemStation(
+            "stats: []",
+            "path: m.gemstones.a\nvalue: 1\nstats: ['health(4)']",
+            "path: m.gemstones.b\nvalue: 2\nstats: ['speed(4)']",
+            "path: m.gemstones.c\nvalue: 3\nstats: ['health(4)']");
+    assertEquals(2, forged(tie, .99, "health"));
+    assertEquals(0, forged(tie, .99, "speed"));
+  }
+
+  @Test
+  void theMinimumOfATinyStatIsNotRoundedAway() throws Exception {
+    Cache.maxFactor = 1.2;
+    Cache.gemstoneStatBaseChance = 100;
+    Cache.gemstoneStatBonusPerValue = 0;
+    Cache.gemstoneStatMinimum = 50;
+    var tiny = gemStation("stats: []", "path: m.gemstones.a\nvalue: 0\nstats: ['speed(0.01)']");
+    assertEquals(0.01, forged(tiny, .3, "speed"));
   }
 
   @Test

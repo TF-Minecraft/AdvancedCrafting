@@ -2,6 +2,7 @@ package net.tfminecraft.advancedcrafting.objects.alloys;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -249,6 +250,14 @@ public class AlloyForger {
 	/** One stat a gem brings, with the strength of the gem. */
 	private record GemStat(String type, double amount, int gemValue) {}
 
+	private static final Comparator<GemStat> STRONGEST =
+			Comparator.comparingDouble(GemStat::amount).thenComparingInt(GemStat::gemValue);
+
+	/** Stats are saved with two decimals, so they are compared that way. */
+	private static long cents(double amount) {
+		return Math.round(amount*100.0);
+	}
+
 	/**
 	 * When no gem kept enough of its stat, raises one of them to the configured share. Prefers a gem that can
 	 * reach it under the max-factor cap, then the most valuable one; equals are drawn at random.
@@ -264,10 +273,10 @@ public class AlloyForger {
 		List<GemStat> best = new ArrayList<>();
 		boolean bestReaches = false;
 		for(GemStat gem : strongestGemStats()) {
-			double wanted = gem.amount()*share;
+			long wanted = cents(gem.amount()*share);
 			StatModifier current = merged.get(gem.type());
-			if(current != null && current.getAmount() - original.getOrDefault(gem.type(), 0.0) >= wanted - 0.005) return;
-			boolean reaches = minimumFor(gem, original, share) - original.getOrDefault(gem.type(), 0.0) >= wanted - 0.005;
+			if(current != null && cents(current.getAmount() - original.getOrDefault(gem.type(), 0.0)) >= wanted) return;
+			boolean reaches = cents(minimumFor(gem, original, share) - original.getOrDefault(gem.type(), 0.0)) >= wanted;
 			int order = best.isEmpty() ? 1 : Boolean.compare(reaches, bestReaches);
 			if(order == 0) order = Integer.compare(gem.gemValue(), best.get(0).gemValue());
 			if(order < 0) continue;
@@ -290,7 +299,7 @@ public class AlloyForger {
 			for(StatModifier m : i.getIngredientData().getStatData().getModifiers()) {
 				if(m.getAmount() <= 0 || station.getBaseItem().getIngredientData().statIsProtected(m)) continue;
 				gems.merge(m.getType(), new GemStat(m.getType(), m.getAmount(), i.getIngredientData().getValue()),
-						(current, other) -> current.amount() >= other.amount() ? current : other);
+						(current, other) -> STRONGEST.compare(current, other) >= 0 ? current : other);
 			}
 		}
 		return gems.values();
