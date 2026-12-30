@@ -256,14 +256,18 @@ public class AlloyForger {
 	private void applyGemMinimum(HashMap<String, StatModifier> merged) {
 		double share = Cache.gemstoneStatMinimum / 100.0;
 		if(share <= 0) return;
-		StatData original = station.getBaseItem().getIngredientData().getStatData();
+		// By exact name, the way merge() matches a gem to a base stat.
+		Map<String, Double> original = new HashMap<>();
+		for(StatModifier m : station.getBaseItem().getIngredientData().getStatData().getModifiers()) {
+			original.put(m.getType(), m.getAmount());
+		}
 		List<GemStat> best = new ArrayList<>();
 		boolean bestReaches = false;
 		for(GemStat gem : strongestGemStats()) {
 			double wanted = gem.amount()*share;
 			StatModifier current = merged.get(gem.type());
-			if(current != null && current.getAmount() - amount(original, gem.type()) >= wanted - 0.005) return;
-			boolean reaches = minimumFor(gem, original, share) - amount(original, gem.type()) >= wanted - 0.005;
+			if(current != null && current.getAmount() - original.getOrDefault(gem.type(), 0.0) >= wanted - 0.005) return;
+			boolean reaches = minimumFor(gem, original, share) - original.getOrDefault(gem.type(), 0.0) >= wanted - 0.005;
 			int order = best.isEmpty() ? 1 : Boolean.compare(reaches, bestReaches);
 			if(order == 0) order = Integer.compare(gem.gemValue(), best.get(0).gemValue());
 			if(order < 0) continue;
@@ -293,14 +297,10 @@ public class AlloyForger {
 	}
 
 	/** The stat with the guaranteed share of the gem on top of the base, within the cap every alloy has. */
-	private static double minimumFor(GemStat gem, StatData original, double share) {
-		double base = amount(original, gem.type());
-		double cap = (base > 0 ? base : gem.amount())*Cache.maxFactor;
+	private static double minimumFor(GemStat gem, Map<String, Double> original, double share) {
+		double base = original.getOrDefault(gem.type(), 0.0);
+		double cap = original.getOrDefault(gem.type(), gem.amount())*Cache.maxFactor;
 		return Math.min(base + gem.amount()*share, cap);
-	}
-
-	private static double amount(StatData data, String type) {
-		return data.getAmount(new StatModifier(type, 0));
 	}
 
 	static boolean isGemstonePath(String path) {

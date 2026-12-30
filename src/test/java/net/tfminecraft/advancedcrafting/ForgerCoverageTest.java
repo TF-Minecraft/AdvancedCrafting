@@ -314,6 +314,8 @@ class ForgerCoverageTest extends CoverageSupport {
     assertEquals(0.6, forged(armour, .99, "armor"));
     var plain = gemStation("stats: ['armor(10)']", "path: m.materials.dust\nstats: ['luck(8)']");
     assertEquals(0, forged(plain, .99, "luck"));
+    var none = gemStation("stats: ['armor(0)']", "path: m.gemstones.a\nstats: ['armor(4)']");
+    assertEquals(0, forged(none, .99, "armor"));
     var good = gemStation("stats: []", "path: m.gemstones.a\nstats: ['speed(4)']");
     Cache.gemstoneStatBaseChance = 100;
     assertEquals(4, forged(good, .99, "speed"));
