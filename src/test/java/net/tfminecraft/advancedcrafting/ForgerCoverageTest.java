@@ -248,6 +248,103 @@ class ForgerCoverageTest extends CoverageSupport {
       }
   }
 
+  AlloyStation gemStation(String base, String... gems) throws Exception {
+    var station = new AlloyStation(new Location(server.addSimpleWorld("world"), 0, 1, 2));
+    station.addIngredient(ingredient("base", "base: true\nvalue: 0\n" + base));
+    for (int i = 0; i < gems.length; i++) station.addIngredient(ingredient("gem" + i, gems[i]));
+    return station;
+  }
+
+  double forged(AlloyStation station, double random, String stat) throws Exception {
+    var f = forger(station, random);
+    f.mergeStats();
+    return stats(f)
+        .getAmount(new net.tfminecraft.advancedcrafting.objects.stats.StatModifier(stat, 0));
+  }
+
+  @Test
+  void anAlloyThatLostEveryGemStatKeepsTheMinimumOfItsBestGem() throws Exception {
+    Cache.maxFactor = 1.2;
+    Cache.gemstoneStatBaseChance = 0;
+    Cache.gemstoneStatBonusPerValue = 0;
+    var station =
+        gemStation(
+            "stats: ['armor(0.5)', 'locked(1)']\nprotected-stats: [locked]",
+            "path: m.gemstones.a\nvalue: 1\nstats: ['health(0.4)', 'locked(9)', 'curse(-3)']",
+            "path: m.gemstones.b\nvalue: 3\nstats: ['armor(0.75)']",
+            "path: m.gemstones.c\nvalue: 2\nstats: ['speed(4)']",
+            "path: m.materials.dust\nvalue: 9\nstats: ['luck(8)']");
+    Cache.gemstoneStatMinimum = 0;
+    assertEquals(0, forged(station, .99, "speed"));
+    Cache.gemstoneStatMinimum = 50;
+    // The armour gem is worth more, but the cap leaves it no room for half its stat.
+    assertEquals(2, forged(station, .99, "speed"));
+    assertEquals(0, forged(station, .99, "health"));
+    assertEquals(0, forged(station, .99, "curse"));
+    assertTrue(forged(station, .99, "locked") <= 1.1);
+  }
+
+  @Test
+  void theMinimumCountsTheStrongestGemOfAStatAndDrawsBetweenEquals() throws Exception {
+    Cache.maxFactor = 1.2;
+    Cache.gemstoneStatBaseChance = 0;
+    Cache.gemstoneStatBonusPerValue = 0;
+    Cache.gemstoneStatMinimum = 50;
+    var station =
+        gemStation(
+            "stats: []",
+            "path: m.gemstones.a\nvalue: 2\nstats: ['health(1)']",
+            "path: m.gemstones.b\nvalue: 2\nstats: ['speed(4)']",
+            "path: m.gemstones.c\nvalue: 1\nstats: ['speed(2)']",
+            "path: m.gemstones.d\nvalue: 2\nstats: ['health(2)']");
+    assertEquals(1, forged(station, 0, "health"));
+    assertEquals(0, forged(station, 0, "speed"));
+    assertEquals(2, forged(station, .99, "speed"));
+    assertEquals(0, forged(station, .99, "health"));
+    // Of two equally strong gems the more valuable one counts.
+    var tie =
+        gemStation(
+            "stats: []",
+            "path: m.gemstones.a\nvalue: 1\nstats: ['health(4)']",
+            "path: m.gemstones.b\nvalue: 2\nstats: ['speed(4)']",
+            "path: m.gemstones.c\nvalue: 3\nstats: ['health(4)']");
+    assertEquals(2, forged(tie, .99, "health"));
+    assertEquals(0, forged(tie, .99, "speed"));
+  }
+
+  @Test
+  void theMinimumOfATinyStatIsNotRoundedAway() throws Exception {
+    Cache.maxFactor = 1.2;
+    Cache.gemstoneStatBaseChance = 100;
+    Cache.gemstoneStatBonusPerValue = 0;
+    Cache.gemstoneStatMinimum = 50;
+    var tiny = gemStation("stats: []", "path: m.gemstones.a\nvalue: 0\nstats: ['speed(0.01)']");
+    assertEquals(0.01, forged(tiny, .3, "speed"));
+  }
+
+  @Test
+  void theMinimumStaysUnderTheCapAndLeavesGoodAndPlainAlloysAlone() throws Exception {
+    Cache.maxFactor = 1.2;
+    Cache.gemstoneStatBaseChance = 0;
+    Cache.gemstoneStatBonusPerValue = 0;
+    Cache.gemstoneStatMinimum = 50;
+    var armour =
+        gemStation("stats: ['armor(0.5)']", "path: m.gemstones.a\nstats: ['armor(0.75)']");
+    assertEquals(0.6, forged(armour, .99, "armor"));
+    var plain = gemStation("stats: ['armor(10)']", "path: m.materials.dust\nstats: ['luck(8)']");
+    assertEquals(0, forged(plain, .99, "luck"));
+    var none = gemStation("stats: ['armor(0)']", "path: m.gemstones.a\nstats: ['armor(4)']");
+    assertEquals(0, forged(none, .99, "armor"));
+    var good = gemStation("stats: []", "path: m.gemstones.a\nstats: ['speed(4)']");
+    Cache.gemstoneStatBaseChance = 100;
+    assertEquals(4, forged(good, .99, "speed"));
+    // A gem that got in with too little is raised, never lowered.
+    assertEquals(2.64, forged(good, .54, "speed"));
+    assertEquals(2, forged(good, .3, "speed"));
+    Cache.maxFactor = 0.4;
+    assertEquals(1.6, forged(good, .3, "speed"));
+  }
+
   @Test
   void deterministicXpAndNameFallbacksRetainOriginalSelectionRules() throws Exception {
     var loc = new Location(server.addSimpleWorld("world"), 0, 1, 2);
